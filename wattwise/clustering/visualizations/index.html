@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WattWise</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+
+  <!--
+    WattWise: one page, three linked views, in the style of viz1.html.
+      1. Daily routines found      (homeday_profiles_clustered.csv, k = 5)
+      2. Who drives the peak?      (cluster_peak_summary.csv)
+      3. Inside the evening peak   (appliance data from ../../../viz2/data/, built by viz2/prep_home.py)
+    Serve from the project folder:  python3 -m http.server 8767
+    then open http://localhost:8767/wattwise/clustering/visualizations/index.html
+  -->
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 0 24px;
+      font-family: system-ui, sans-serif;
+      color: #263238;
+      background: #f7f9fb;
+    }
+
+    h1 { margin-bottom: 8px; }
+    h1 + .note { margin-top: 0; }
+
+    .note {
+      color: #667085;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .step {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: #667085;
+      margin-bottom: 4px;
+    }
+
+    #cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      margin-top: 24px;
+    }
+
+    .card {
+      padding: 24px;
+      background: white;
+      border: 1px solid #e2e7ed;
+      border-top: 4px solid var(--color);
+      border-radius: 16px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 21px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: white;
+      background: var(--color);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+
+    .description { margin: 6px 0 16px; }
+
+    svg {
+      display: block;
+      width: 100%;
+    }
+
+    .share {
+      margin: 18px 0 4px;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--color);
+    }
+
+    .share span {
+      font-size: 14px;
+      font-weight: 400;
+      color: #667085;
+    }
+
+    .axis text { fill: #667085; }
+    .axis path, .axis line { stroke: #dce2e8; }
+    .grid line { stroke: #eef2f5; }
+    .grid path { display: none; }
+
+    .peak-key {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 6px;
+      background: #ffe8bd;
+      vertical-align: middle;
+    }
+
+    footer { margin: 24px 0; }
+
+    .peak-panel {
+      margin: 32px 0;
+      padding: 24px;
+      background: white;
+      border: 1px solid #e2e7ed;
+      border-radius: 16px;
+    }
+
+    .peak-panel h2 { margin: 0 0 8px; font-size: 26px; }
+    #peak-chart { margin: 24px 0 16px; overflow-x: auto; }
+    #peak-chart svg { min-width: 820px; }
+    #peak-chart .row { cursor: pointer; }
+    #peak-chart .row:focus-visible { outline: none; }
+    #peak-chart .row:focus-visible .row-bg { stroke: #263238; stroke-width: 2; }
+
+    /* section 3: appliance view */
+    .home-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+      margin: 18px 0 6px;
+    }
+
+    select, button {
+      font: inherit;
+      font-size: 14px;
+      color: #263238;
+      background: white;
+      border: 1px solid #d5dde4;
+      border-radius: 10px;
+      padding: 7px 12px;
+    }
+
+    button { cursor: pointer; }
+    button:hover, select:hover { border-color: #a8b5bf; }
+    button:focus-visible, select:focus-visible { outline: 2px solid #1685b0; outline-offset: 2px; }
+    select { max-width: 100%; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 14px 0 6px;
+    }
+
+    .range {
+      margin-left: auto;
+      font-size: 14px;
+      color: #667085;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 250px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .chart-label {
+      font-size: 13px;
+      color: #667085;
+      margin: 12px 0 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      align-items: center;
+    }
+
+    .ramp { display: inline-block; width: 90px; height: 9px; border-radius: 3px; vertical-align: middle; }
+
+    #focus svg text, #temps svg text, #context svg text { font-size: 11px; }
+    #temps svg text.room { fill: #667085; }
+
+    .side {
+      display: grid;
+      gap: 18px;
+    }
+
+    .side h3 { margin: 0 0 8px; font-size: 16px; }
+
+    .legend { display: grid; gap: 5px; font-size: 14px; }
+    .legend .row {
+      display: grid;
+      grid-template-columns: 14px 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .legend .row span:nth-child(n+3) { color: #667085; text-align: right; font-variant-numeric: tabular-nums; }
+    .legend .head { font-size: 12px; }
+    .legend .total { border-top: 1px solid #e2e7ed; padding-top: 6px; margin-top: 4px; font-weight: 600; }
+    .sw { width: 14px; height: 14px; border-radius: 4px; }
+
+    .routine-key { display: grid; gap: 4px; font-size: 14px; }
+    .routine-key div { display: flex; gap: 8px; align-items: center; }
+
+    .day-type { font-size: 14px; color: #667085; margin: 0; }
+    .day-type b { color: #263238; }
+
+    .tip {
+      position: fixed;
+      pointer-events: none;
+      background: white;
+      border: 1px solid #d5dde4;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      box-shadow: 0 6px 18px rgba(38, 50, 56, .12);
+      z-index: 10;
+      min-width: 190px;
+    }
+    .tip div { display: flex; justify-content: space-between; gap: 14px; }
+    .tip .muted { color: #667085; }
+
+    @media (max-width: 860px) {
+      .app-layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      #cards { grid-template-columns: 1fr; }
+      body { padding: 0 16px; margin-top: 24px; }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>WattWise</h1>
+  <p class="note">Which household routines build the evening electricity peak? IDEAL homes in and around Edinburgh, 2016–2018.</p>
+  <div id="status" class="note">Loading profiles...</div>
+
+  <!-- 1. Daily routines found (from viz1.html) -->
+  <section style="margin-top:28px">
+    <span class="step">1 · Daily routines</span>
+    <h2 style="margin:0;font-size:26px">Daily routines found</h2>
+    <p class="note">
+      <span class="peak-key"></span>
+      Shaded region: 5–8 pm · UK local time
+    </p>
+    <div id="cards"></div>
+    <footer class="note">
+      Line: average daily profile. Band: middle 50% of values at each hour.<br>
+      Each chart uses the same scale. Percentages below the charts show each
+      routine’s share of estimated consumption across the retained days.
+    </footer>
+  </section>
+
+  <!-- 2. Who drives the peak? (cluster_peak_summary.csv) -->
+  <section class="peak-panel" aria-labelledby="peak-heading">
+    <span class="step">2 · Peak leverage</span>
+    <h2 id="peak-heading">Who drives the peak?</h2>
+    <p class="note">
+      Each routine’s share of total electricity use, compared with its share
+      during the 5–8 pm peak window. <strong>Select a routine</strong> to step through its days in the home view below.
+    </p>
+    <div id="peak-chart"></div>
+    <p class="note">
+      Grey bars show total use; colored bars show peak use. Both use the same scale.<br>
+      <strong>Leverage = share of peak ÷ share of total use.</strong>
+      Above ×1.0 means a routine contributes more to the peak than its overall use suggests.
+      Routines above ×1.0 are marked <em>evening peaker</em>.<br>
+      Results describe the retained home-days in the reference k = 5 run.
+    </p>
+  </section>
+
+  <!-- 3. Inside the evening peak: one home's appliances -->
+  <section class="peak-panel" aria-labelledby="app-heading">
+    <span class="step">3 · Appliances</span>
+    <h2 id="app-heading">Inside the evening peak</h2>
+    <p class="note">
+      One enhanced home’s plug-metered appliances, stacked under its whole-home total, with room temperatures underneath.
+      Homes are listed by their share of evening-peaker days.
+    </p>
+
+    <div class="home-bar">
+      <label for="home" class="note" style="font-weight:600;color:#263238">Home</label>
+      <select id="home"></select>
+      <span class="note" id="facts"></span>
+    </div>
+
+    <div class="controls">
+      <button id="prev" type="button">← Previous</button>
+      <button id="next" type="button">Next →</button>
+      <span class="day-type" id="day-type"></span>
+      <span class="range" id="range"></span>
+    </div>
+    <div class="controls" style="margin-top:0">
+      <span class="note">Show</span>
+      <button data-days="1" type="button">1 day</button>
+      <button data-days="3" type="button">3 days</button>
+      <button data-days="7" type="button">1 week</button>
+      <button data-days="30" type="button">1 month</button>
+    </div>
+
+    <div class="app-layout">
+      <div style="min-width:0">
+        <div class="chart-label">Power (kW) · scroll or pinch to zoom, drag to pan · <span class="peak-key"></span>5–8 pm</div>
+        <div id="focus"></div>
+        <div class="chart-label">Room temperature <span id="tempkey"></span></div>
+        <div id="temps"></div>
+        <div class="chart-label">Whole study: daily kWh, with each day’s routine underneath · drag to select days</div>
+        <div id="context"></div>
+        <p class="note" id="app-status" style="margin:6px 0 0"></p>
+      </div>
+      <aside class="side">
+        <div>
+          <h3>Selected days</h3>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div>
+          <h3>Day routine</h3>
+          <div class="routine-key" id="routine-key"></div>
+        </div>
+        <p class="note" style="margin:0">
+          “Everything else” is the whole-home meter minus the plugs: cooker, lights, TV and other unplugged loads.
+          Plugs report on change or about every hour, so each reading is held up to 65 minutes.
+          A plug with no reading counts as 0 W.
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <div class="tip" id="tip" hidden></div>
+
+  <script>
+    const PROFILES = "../data/homeday_profiles_clustered.csv";
+    const SUMMARY = "../data/cluster_peak_summary.csv";
+    const APPLIANCES = "../../../viz2/data/";
+
+    // These names describe this particular k = 5 clustering (same as viz1.html).
+    const routines = {
+      0: { name: "Mid-morning peaker", description: "A broad morning peak around 8–11 am.", color: "#1685b0" },
+      1: { name: "Late-evening peaker", description: "Most active in the evening, around 7–11 pm.", color: "#8864bc" },
+      2: { name: "Steady / daytime use", description: "A relatively even profile with a broad daytime rise.", color: "#159b83" },
+      3: { name: "Early-evening peaker", description: "A strong peak within the 5–8 pm window.", color: "#c78308" },
+      4: { name: "Sharp morning peaker", description: "A concentrated spike around 7–8 am.", color: "#cc6699" }
+    };
+
+    const fmtDay = d3.utcFormat("%Y-%m-%d");
+    const dayKey = (home, date) => `${home}|${date instanceof Date ? fmtDay(date) : date}`;
+
+    // Shared state between the three views.
+    const state = {
+      routineOf: new Map(),     // "home|YYYY-MM-DD" -> cluster
+      evening: new Set(),       // clusters with leverage > 1
+      leverage: new Map(),      // cluster -> leverage
+      focus: null               // cluster chosen in view 2, or null for all evening peakers
+    };
+
+    async function main() {
+      const [data, summary] = await Promise.all([
+        d3.csv(PROFILES, d3.autoType),
+        d3.csv(SUMMARY, d3.autoType)
+      ]);
+
+      summary.forEach(r => {
+        state.leverage.set(r.cluster, r.leverage);
+        if (r.leverage > 1) state.evening.add(r.cluster);
+      });
+      data.forEach(d => state.routineOf.set(dayKey(d.homeid, d.date), d.cluster));
+
+      drawRoutineCards(data);
+      drawPeakChart(summary.map(r => ({
+        id: r.cluster,
+        ...routines[r.cluster],
+        useShare: r.use_share,
+        peakShare: r.peak_share,
+        leverage: r.leverage
+      })).sort((a, b) => b.leverage - a.leverage));
+
+      d3.select("#status").text(
+        `${d3.format(",")(data.length)} home-days · ` +
+        `${Object.keys(routines).length} routines · k-means · ` +
+        `${state.evening.size} evening peakers`
+      );
+
+      await startAppliances();
+    }
+
+    // ---------- 1. Daily routines found (viz1.html) ----------
+    function drawRoutineCards(data) {
+      const peakWh = day => day.daily_wh * (day.p17 + day.p18 + day.p19);
+      const totalEnergy = d3.sum(data, d => d.daily_wh);
+      const groups = d3.group(data, d => d.cluster);
+
+      const clusters = Array.from(groups, ([id, days]) => ({
+        id,
+        count: days.length,
+        energyShare: d3.sum(days, d => d.daily_wh) / totalEnergy,
+        hours: d3.range(24).map(hour => {
+          const column = `p${String(hour).padStart(2, "0")}`;
+          const values = days.map(d => d[column]).sort(d3.ascending);
+          return {
+            hour,
+            mean: d3.mean(values),
+            lower: d3.quantileSorted(values, 0.25),
+            upper: d3.quantileSorted(values, 0.75)
+          };
+        })
+      })).sort((a, b) => a.id - b.id);
+
+      const width = 460, height = 240;
+      const margin = { top: 25, right: 15, bottom: 35, left: 45 };
+      const x = d3.scaleLinear().domain([0, 24]).range([margin.left, width - margin.right]);
+      const maximum = d3.max(clusters, c => d3.max(c.hours, d => Math.max(d.mean, d.upper)));
+      const y = d3.scaleLinear().domain([0, maximum * 1.1]).nice().range([height - margin.bottom, margin.top]);
+      const line = d3.line().x(d => x(d.hour + 0.5)).y(d => y(d.mean));
+      const band = d3.area().x(d => x(d.hour + 0.5)).y0(d => y(d.lower)).y1(d => y(d.upper));
+
+      clusters.forEach(cluster => {
+        const routine = routines[cluster.id];
+        const card = d3.select("#cards").append("article").attr("class", "card").style("--color", routine.color);
+        const title = card.append("h2").text(routine.name);
+        if (state.evening.has(cluster.id)) {
+          title.append("span").attr("class", "badge")
+            .text(`evening peaker · ×${d3.format(".2f")(state.leverage.get(cluster.id))}`);
+        }
+        card.append("p").attr("class", "note description").text(routine.description);
+
+        const svg = card.append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img")
+          .attr("aria-label", `${routine.name}: average profile and percentile band`);
+        svg.append("text").attr("x", margin.left).attr("y", 12).attr("fill", "#667085").attr("font-size", 11)
+          .text("Share of daily consumption");
+        svg.append("rect").attr("x", x(17)).attr("y", margin.top).attr("width", x(20) - x(17))
+          .attr("height", height - margin.top - margin.bottom).attr("fill", "#ffe8bd");
+        svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${height - margin.bottom})`)
+          .call(d3.axisBottom(x).tickValues([0, 6, 12, 18, 24]).tickFormat(h => `${h}:00`).tickSizeOuter(0));
+        svg.append("g").attr("class", "axis").attr("transform", `translate(${margin.left}, 0)`)
+          .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(".0%")));
+        svg.append("path").datum(cluster.hours).attr("d", band).attr("fill", routine.color).attr("opacity", 0.18);
+        svg.append("path").datum(cluster.hours).attr("d", line).attr("fill", "none").attr("stroke", routine.color)
+          .attr("stroke-width", 3).attr("stroke-linejoin", "round");
+        svg.selectAll("circle").data(cluster.hours).join("circle")
+          .attr("cx", d => x(d.hour + 0.5)).attr("cy", d => y(d.mean)).attr("r", 8).attr("fill", "transparent")
+          .append("title")
+          .text(d => `${d.hour}:00–${d.hour + 1}:00\nAverage: ${d3.format(".1%")(d.mean)}\n` +
+            `Middle 50%: ${d3.format(".1%")(d.lower)}–${d3.format(".1%")(d.upper)}`);
+
+        const share = card.append("p").attr("class", "share");
+        share.append("strong").text(d3.format(".1%")(cluster.energyShare));
+        share.append("span").text(" of estimated consumption");
+        card.append("div").attr("class", "note")
+          .text(`${d3.format(",")(cluster.count)} home-days · ${d3.format(".1%")(cluster.count / data.length)} of retained days`);
+      });
+    }
+
+    // ---------- 2. Who drives the peak? (cluster_peak_summary.csv) ----------
+    function drawPeakChart(data) {
+      const width = 1080, rowHeight = 100, top = 40;
+      const height = top + data.length * rowHeight;
+      const percent = d3.format(".1%");
+      const multiplier = d3.format(".2f");
+      const largestShare = d3.max(data, d => Math.max(d.useShare, d.peakShare));
+      const x = d3.scaleLinear().domain([0, largestShare * 1.1]).nice().range([310, 840]);
+
+      const svg = d3.select("#peak-chart").append("svg").attr("viewBox", `0 0 ${width} ${height}`)
+        .attr("role", "img").attr("aria-label", "Each routine’s share of total and peak electricity use");
+      svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${top - 10})`)
+        .call(d3.axisTop(x).ticks(5, ".0%").tickSize(0));
+      svg.append("text").attr("x", 1045).attr("y", top - 14).attr("text-anchor", "end")
+        .attr("fill", "#667085").attr("font-size", 13).text("Peak leverage");
+
+      data.forEach((routine, index) => {
+        const row = svg.append("g").attr("class", "row").attr("data-id", routine.id)
+          .attr("transform", `translate(0, ${top + index * rowHeight})`)
+          .attr("tabindex", 0).attr("role", "button")
+          .attr("aria-label", `Show ${routine.name} days in the home view`)
+          .on("click", () => setFocus(routine.id))
+          .on("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setFocus(routine.id); } });
+
+        row.append("rect").attr("class", "row-bg").attr("x", 0).attr("y", 3).attr("width", width)
+          .attr("height", rowHeight - 10).attr("rx", 12).attr("fill", "white");
+        row.append("rect").attr("x", 16).attr("y", 39).attr("width", 14).attr("height", 14).attr("rx", 4)
+          .attr("fill", routine.color);
+        row.append("text").attr("x", 44).attr("y", 51).attr("font-size", 17).attr("font-weight", 600).text(routine.name);
+        if (routine.leverage > 1) {
+          row.append("text").attr("x", 44).attr("y", 72).attr("font-size", 13).attr("fill", routine.color)
+            .attr("font-weight", 600).text("evening peaker");
+        }
+
+        [
+          { label: "use", share: routine.useShare, color: "#a8b5bf", y: 23 },
+          { label: "peak", share: routine.peakShare, color: routine.color, y: 55 }
+        ].forEach(bar => {
+          row.append("text").attr("x", x(0) - 18).attr("y", bar.y + 13).attr("text-anchor", "end")
+            .attr("fill", "#667085").attr("font-size", 14).text(bar.label);
+          row.append("rect").attr("x", x(0)).attr("y", bar.y).attr("width", x.range()[1] - x(0))
+            .attr("height", 16).attr("rx", 4).attr("fill", "#eaf0f4");
+          row.append("rect").attr("x", x(0)).attr("y", bar.y).attr("width", x(bar.share) - x(0))
+            .attr("height", 16).attr("rx", 4).attr("fill", bar.color)
+            .append("title").text(`${routine.name} — ${bar.label}: ${percent(bar.share)}`);
+          row.append("text").attr("x", 860).attr("y", bar.y + 13).attr("font-size", 14)
+            .attr("font-weight", bar.label === "peak" ? 700 : 400).text(percent(bar.share));
+        });
+
+        row.append("text").attr("x", 1045).attr("y", 55).attr("text-anchor", "end").attr("font-size", 28)
+          .attr("font-weight", 700).attr("fill", routine.leverage > 1 ? routine.color : "#667085")
+          .text(`×${multiplier(routine.leverage)}`);
+      });
+      paintFocus();
+    }
+
+    function setFocus(id) {
+      state.focus = state.focus === id ? null : id;
+      paintFocus();
+      if (app.meta) {
+        updateDayType();
+        jumpTo(+1, true);
+        document.getElementById("app-heading").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function paintFocus() {
+      d3.selectAll("#peak-chart .row .row-bg").attr("fill", function () {
+        const id = +this.parentNode.dataset.id;
+        const on = state.focus === null ? state.evening.has(id) : state.focus === id;
+        return on ? "#eef3f6" : "white";
+      });
+    }
+
+    const navRoutines = () => state.focus === null ? state.evening : new Set([state.focus]);
+
+    // ---------- 3. Inside the evening peak (appliance view) ----------
+    const GROUP = {
+      fridgefreezer: "cold", freezer: "cold", fridge: "cold",
+      washingmachine: "laundry", washingmachinetumbledrier: "laundry", tumbledrier: "laundry",
+      dishwasher: "dish", kettle: "kettle",
+      microwave: "cook", toaster: "cook", grill: "cook", electricoven: "cook",
+      electricheater: "heat",
+      vacuumcleaner: "plug", other: "plug", appliance: "plug", dehumidifier: "plug"
+    };
+    const GROUP_COLOR = { cold: "#9bb7c9", heat: "#d0473d", laundry: "#e5813b", dish: "#3f6fb0",
+      cook: "#b0517e", kettle: "#e2b33c", plug: "#8a83a6" };
+    const GROUP_ORDER = ["cold", "heat", "laundry", "dish", "cook", "kettle", "plug"];
+    const OTHER_COLOR = "#dfe5ea";
+    const LABEL = { fridgefreezer: "Fridge-freezer", washingmachine: "Washing machine", washingmachinetumbledrier: "Washer-dryer",
+      tumbledrier: "Tumble dryer", vacuumcleaner: "Vacuum", electricheater: "Electric heater", electricoven: "Electric oven",
+      other: "Other plug", appliance: "Other plug" };
+    const label = k => LABEL[k] || k[0].toUpperCase() + k.slice(1);
+
+    const MAX_POINTS = 1400, MIN = 60000, DAY = 864e5;
+    const parseMin = d3.utcParse("%Y-%m-%dT%H:%M");
+    const parseDay = d3.utcParse("%Y-%m-%d");
+    const fmtTip = d3.utcFormat("%a %d %b %Y, %H:%M");
+    const fmtRange = d3.utcFormat("%d %b %Y");
+    const TEMP_RANGE = [15, 25];
+    const tempColor = d3.scaleSequential(d3.interpolateYlOrRd).domain(TEMP_RANGE).clamp(true);
+
+    const app = { meta: null, home: null, series: [], keys: [], months: new Map(), current: null, token: 0, syncing: false };
+    let x, x2, y, focusSvg, tempSvg, ctxSvg, brush, zoom, dims, pending;
+
+    function seriesFor(keys) {
+      const plugs = keys.filter(k => k !== "other")
+        .sort((a, b) => GROUP_ORDER.indexOf(GROUP[a]) - GROUP_ORDER.indexOf(GROUP[b]));
+      return [...plugs.map(k => ({ key: k, label: label(k), color: GROUP_COLOR[GROUP[k]] || GROUP_COLOR.plug })),
+        { key: "other", label: "Everything else", color: OTHER_COLOR }];
+    }
+
+    function loadMonth(key) {
+      if (!app.months.has(key)) {
+        app.months.set(key, d3.json(`${APPLIANCES}home${app.home}/${key}.json`).then(doc => {
+          doc.t0 = parseMin(doc.start).getTime();
+          doc.tt0 = parseMin(doc.temp_start).getTime();
+          return doc;
+        }));
+      }
+      return app.months.get(key);
+    }
+
+    function monthKeys(d0, d1) {
+      const keys = [];
+      for (let m = d3.utcMonth.floor(d0); m < d1; m = d3.utcMonth.offset(m, 1)) {
+        const k = d3.utcFormat("%Y-%m")(m);
+        if (app.meta.months.includes(k)) keys.push(k);
+      }
+      return keys;
+    }
+
+    // Mean of each series per bin over [d0, d1). Bins keep the number of points near MAX_POINTS.
+    async function binned(d0, d1) {
+      const docs = await Promise.all(monthKeys(d0, d1).map(loadMonth));
+      const keys = app.keys;
+      const total = Math.round((d1 - d0) / MIN);
+      const step = Math.max(1, Math.ceil(total / MAX_POINTS));
+      const rows = [];
+      for (let b = 0; b < Math.ceil(total / step); b++) {
+        const t = d0.getTime() + b * step * MIN;
+        const row = { t: new Date(t), minutes: step, mains: null };
+        let n = 0, mains = 0;
+        const sums = Object.fromEntries(keys.map(k => [k, 0]));
+        for (let i = 0; i < step; i++) {
+          const tm = t + i * MIN;
+          const doc = docs.find(d => tm >= d.t0 && tm < d.t0 + d.n * MIN);
+          if (!doc) continue;
+          const j = (tm - doc.t0) / MIN;
+          const m = doc.mains[j];
+          if (m == null) continue;
+          n++; mains += m;
+          for (const k of keys) sums[k] += doc.series[k] ? (doc.series[k][j] || 0) : 0;
+        }
+        if (n) { row.mains = mains / n / 1000; for (const k of keys) row[k] = sums[k] / n / 1000; }
+        else for (const k of keys) row[k] = 0;
+        row.coverage = n / step;
+        rows.push(row);
+      }
+      const tstep = Math.max(10, Math.ceil(total / 500 / 10) * 10);
+      const temps = [];
+      for (let t = d0.getTime(); t < d1.getTime(); t += tstep * MIN) {
+        const cell = { t: new Date(t), minutes: tstep };
+        for (const room of app.meta.rooms) {
+          let s = 0, c = 0;
+          for (let u = t; u < t + tstep * MIN; u += 10 * MIN) {
+            const doc = docs.find(d => u >= d.tt0 && u < d.tt0 + d.temps[room].length * 10 * MIN);
+            const v = doc && doc.temps[room][(u - doc.tt0) / (10 * MIN)];
+            if (v != null) { s += v; c++; }
+          }
+          cell[room] = c ? s / c / 10 : null;
+        }
+        temps.push(cell);
+      }
+      return { rows, temps, step };
+    }
+
+    function setup() {
+      const width = document.getElementById("focus").clientWidth;
+      const m = { l: 74, r: 10 };
+      dims = { width, m, w: width - m.l - m.r, hf: 280, rowH: 16, hc: 70, strip: 10 };
+      d3.selectAll("#focus, #temps, #context").selectAll("*").remove();
+
+      const days = app.meta.days;
+      const full = [days[0].t, d3.utcDay.offset(days[days.length - 1].t, 1)];
+      x2 = d3.scaleUtc().domain(full).range([0, dims.w]);
+      x = x2.copy();
+      y = d3.scaleLinear().range([dims.hf, 0]);
+
+      focusSvg = d3.select("#focus").append("svg").attr("viewBox", `0 0 ${width} ${dims.hf + 26}`)
+        .attr("role", "img").attr("aria-label", "Appliance power stacked under the whole-home total");
+      const fg = focusSvg.append("g").attr("transform", `translate(${m.l},4)`);
+      focusSvg.append("defs").append("clipPath").attr("id", "clip").append("rect").attr("width", dims.w).attr("height", dims.hf);
+      fg.append("g").attr("class", "grid yg");
+      fg.append("g").attr("class", "bands").attr("clip-path", "url(#clip)");
+      fg.append("g").attr("class", "areas").attr("clip-path", "url(#clip)");
+      fg.append("path").attr("class", "mains").attr("clip-path", "url(#clip)").attr("fill", "none")
+        .attr("stroke", "#263238").attr("stroke-width", 1.2);
+      fg.append("g").attr("class", "axis xa").attr("transform", `translate(0,${dims.hf})`);
+      fg.append("g").attr("class", "axis ya");
+      fg.append("line").attr("class", "rule").attr("y1", 0).attr("y2", dims.hf).attr("stroke", "#263238")
+        .attr("stroke-dasharray", "3 3").attr("visibility", "hidden");
+      const hit = fg.append("rect").attr("class", "hit").attr("width", dims.w).attr("height", dims.hf)
+        .attr("fill", "transparent").style("cursor", "grab");
+
+      const ht = app.meta.rooms.length * dims.rowH;
+      tempSvg = d3.select("#temps").append("svg").attr("viewBox", `0 0 ${width} ${ht + 4}`)
+        .attr("role", "img").attr("aria-label", "Room temperatures");
+      const tg = tempSvg.append("g").attr("transform", `translate(${m.l},2)`);
+      app.meta.rooms.forEach((r, i) => tg.append("text").attr("class", "room").attr("x", -6)
+        .attr("y", i * dims.rowH + dims.rowH / 2 + 3).attr("text-anchor", "end")
+        .text(r.replace("livingroom", "living rm").replace("bathroom", "bath")));
+      tg.append("g").attr("class", "cells");
+      tg.append("line").attr("class", "rule").attr("y1", 0).attr("y2", ht).attr("stroke", "#263238")
+        .attr("stroke-dasharray", "3 3").attr("visibility", "hidden");
+
+      const hc = dims.hc, strip = dims.strip;
+      ctxSvg = d3.select("#context").append("svg").attr("viewBox", `0 0 ${width} ${hc + strip + 26}`)
+        .attr("role", "img").attr("aria-label", "Daily energy for the whole study, with each day's routine");
+      const cg = ctxSvg.append("g").attr("transform", `translate(${m.l},2)`);
+      const yc = d3.scaleLinear().domain([0, d3.quantile(days.map(d => d.kwh.mains || 0), 0.99)]).range([hc, 0]).clamp(true);
+      const stacked = d3.stack().keys(app.keys).value((d, k) => d.kwh[k] || 0)(days);
+      const bw = Math.max(1, dims.w / days.length - 0.3);
+      cg.append("g").selectAll("g").data(stacked).join("g").attr("fill", (s, i) => app.series[i].color)
+        .selectAll("rect").data(s => s).join("rect")
+        .attr("x", d => x2(d.data.t)).attr("width", bw)
+        .attr("y", d => yc(d[1])).attr("height", d => Math.max(0, yc(d[0]) - yc(d[1])));
+      cg.append("g").attr("class", "strip").selectAll("rect").data(days).join("rect")
+        .attr("x", d => x2(d.t)).attr("width", bw).attr("y", hc + 2).attr("height", strip)
+        .append("title").text(d => `${d.date}: ${d.routine == null ? "no routine label (day filtered out)" : routines[d.routine].name}`);
+      paintStrip();
+      cg.append("g").attr("class", "axis").attr("transform", `translate(0,${hc + strip + 4})`)
+        .call(d3.axisBottom(x2).ticks(Math.max(4, dims.w / 90)).tickSizeOuter(0));
+      cg.append("g").attr("class", "axis").call(d3.axisLeft(yc).ticks(3)).call(g => g.select(".domain").remove());
+
+      brush = d3.brushX().extent([[0, 0], [dims.w, hc + strip + 2]]).on("brush end", brushed);
+      cg.append("g").attr("class", "brush").call(brush)
+        .call(g => g.select(".selection").attr("fill", "#1685b0").attr("fill-opacity", 0.12).attr("stroke", "#1685b0"));
+
+      zoom = d3.zoom().scaleExtent([1, (full[1] - full[0]) / (3 * 3600e3)])
+        .translateExtent([[0, 0], [dims.w, dims.hf]]).extent([[0, 0], [dims.w, dims.hf]]).on("zoom", zoomed);
+      hit.call(zoom).on("mousemove", hover).on("mouseleave", unhover);
+      tempSvg.on("mousemove", hover).on("mouseleave", unhover);
+
+      const key = d3.select("#tempkey").html("");
+      key.append("span").text(`${TEMP_RANGE[0]} °C `);
+      key.append("span").attr("class", "ramp").style("background",
+        `linear-gradient(90deg, ${d3.range(0, 1.01, 0.25).map(t => tempColor(TEMP_RANGE[0] + t * (TEMP_RANGE[1] - TEMP_RANGE[0]))).join(",")})`);
+      key.append("span").text(` ${TEMP_RANGE[1]} °C`);
+    }
+
+    // Routine strip: days of the routines chosen in view 2 at full colour, the rest faded.
+    function paintStrip() {
+      const on = navRoutines();
+      ctxSvg.select(".strip").selectAll("rect")
+        .attr("fill", d => d.routine == null ? "#e6ebf0" : routines[d.routine].color)
+        .attr("opacity", d => d.routine == null || on.has(d.routine) ? 1 : 0.25);
+    }
+
+    function brushed(event) {
+      if (app.syncing || !event.selection) return;
+      const s = event.selection;
+      const d = s.map(x2.invert);
+      app.syncing = true;
+      focusSvg.select(".hit").call(zoom.transform, d3.zoomIdentity.scale(dims.w / (s[1] - s[0])).translate(-s[0], 0));
+      app.syncing = false;
+      x = x2.copy().domain(d);
+      show(d[0], d[1]);
+    }
+
+    function zoomed(event) {
+      if (app.syncing) return;
+      const t = event.transform;
+      x = t.rescaleX(x2);
+      app.syncing = true;
+      ctxSvg.select(".brush").call(brush.move, x.range().map(t.invertX, t));
+      app.syncing = false;
+      show(...x.domain());
+    }
+
+    function show(d0, d1) {
+      x.domain([d0, d1]);
+      document.getElementById("range").textContent =
+        `${fmtRange(d0)} – ${fmtRange(new Date(d1 - 1))} · ${d3.format(".1f")((d1 - d0) / DAY)} days`;
+      clearTimeout(pending);
+      pending = setTimeout(() => draw(d0, d1), 60);
+    }
+
+    async function draw(d0, d1) {
+      const token = ++app.token;
+      document.getElementById("app-status").textContent = "Loading…";
+      const data = await binned(d0, d1);
+      if (token !== app.token) return;
+      app.current = data;
+      const { rows, temps } = data;
+      const fg = focusSvg.select("g");
+      y.domain([0, Math.max(0.5, d3.max(rows, r => r.mains || 0) * 1.05)]).nice();
+
+      const bandDays = d3.utcDay.range(d3.utcDay.floor(d0), d1);
+      fg.select(".bands").selectAll("rect").data(bandDays).join("rect")
+        .attr("x", d => x(new Date(+d + 17 * 3600e3)))
+        .attr("width", d => x(new Date(+d + 20 * 3600e3)) - x(new Date(+d + 17 * 3600e3)))
+        .attr("y", 0).attr("height", dims.hf).attr("fill", "#ffe8bd");
+
+      const stack = d3.stack().keys(app.keys)(rows);
+      const area = d3.area().x(d => x(d.data.t)).y0(d => y(d[0])).y1(d => y(d[1]))
+        .defined(d => d.data.mains != null).curve(d3.curveStepAfter);
+      fg.select(".areas").selectAll("path").data(stack).join("path")
+        .attr("d", area).attr("fill", (s, i) => app.series[i].color);
+      fg.select(".mains").attr("d", d3.line().x(d => x(d.t)).y(d => y(d.mains))
+        .defined(d => d.mains != null).curve(d3.curveStepAfter)(rows));
+
+      fg.select(".xa").call(d3.axisBottom(x).ticks(Math.max(4, dims.w / 110)).tickSizeOuter(0));
+      fg.select(".ya").call(d3.axisLeft(y).ticks(5)).call(g => g.select(".domain").remove());
+      fg.select(".yg").call(d3.axisLeft(y).ticks(5).tickSize(-dims.w).tickFormat(""));
+
+      const cells = temps.flatMap(c => app.meta.rooms.map((r, i) => ({ t: c.t, minutes: c.minutes, i, v: c[r] })));
+      tempSvg.select(".cells").selectAll("rect").data(cells).join("rect")
+        .attr("x", d => x(d.t)).attr("width", d => Math.max(0.5, x(new Date(+d.t + d.minutes * MIN)) - x(d.t) + 0.3))
+        .attr("y", d => d.i * dims.rowH).attr("height", dims.rowH - 3)
+        .attr("fill", d => d.v == null ? "#e6ebf0" : tempColor(d.v));
+
+      legend(rows);
+      updateDayType();
+      document.getElementById("app-status").textContent =
+        `${data.step}-minute averages · ${d3.format(".0%")(d3.mean(rows, r => r.coverage))} of minutes have a whole-home reading`;
+    }
+
+    function legend(rows) {
+      const kwh = Object.fromEntries(app.keys.map(k => [k, d3.sum(rows, r => r[k] * r.minutes / 60)]));
+      const mains = d3.sum(rows, r => (r.mains || 0) * r.minutes / 60);
+      const peakK = d3.sum(rows.filter(r => { const h = r.t.getUTCHours(); return h >= 17 && h < 20; }),
+        r => (r.mains || 0) * r.minutes / 60);
+      const el = d3.select("#legend").html("");
+      el.append("div").attr("class", "row head note").html("<span></span><span></span><span>kWh</span><span>share</span>");
+      for (const s of [...app.series].reverse()) {
+        const r = el.append("div").attr("class", "row");
+        r.append("span").attr("class", "sw").style("background", s.color);
+        r.append("span").text(s.label);
+        r.append("span").text(d3.format(".2f")(kwh[s.key]));
+        r.append("span").text(mains ? d3.format(".0%")(kwh[s.key] / mains) : "–");
+      }
+      const t = el.append("div").attr("class", "row total");
+      t.append("span"); t.append("span").text("Whole home");
+      t.append("span").text(d3.format(".2f")(mains)); t.append("span");
+      const p = el.append("div").attr("class", "row");
+      p.append("span"); p.append("span").text("of which 5–8 pm");
+      p.append("span").text(d3.format(".2f")(peakK)); p.append("span").text(mains ? d3.format(".0%")(peakK / mains) : "");
+    }
+
+    function hover(event) {
+      if (!app.current) return;
+      const [mx] = d3.pointer(event, focusSvg.select(".hit").node());
+      if (mx < 0 || mx > dims.w) return unhover();
+      const t = x.invert(mx);
+      const r = app.current.rows[Math.max(0, d3.bisector(d => d.t).right(app.current.rows, t) - 1)];
+      const c = app.current.temps[Math.max(0, d3.bisector(d => d.t).right(app.current.temps, t) - 1)];
+      d3.selectAll(".rule").attr("x1", mx).attr("x2", mx).attr("visibility", "visible");
+      const w = v => v == null ? "–" : `${d3.format(",.0f")(v * 1000)} W`;
+      const routine = app.routineOn(r.t);
+      const lines = [`<div><b>${fmtTip(r.t)}</b></div>`]
+        .concat(routine == null ? [] : [`<div class="muted"><span>${routines[routine].name}</span></div>`])
+        .concat([`<div><span>Whole home</span><b>${w(r.mains)}</b></div>`])
+        .concat([...app.series].reverse().map(s => `<div><span>${s.label}</span><span>${r.mains == null ? "–" : w(r[s.key])}</span></div>`));
+      if (c && c.livingroom !== undefined) lines.push(`<div style="margin-top:4px"><span>Living room</span><span>${c.livingroom == null ? "–" : d3.format(".1f")(c.livingroom) + " °C"}</span></div>`);
+      if (app.current.step > 1) lines.push(`<div class="muted"><span>average of ${app.current.step} min</span></div>`);
+      const tip = document.getElementById("tip");
+      tip.innerHTML = lines.join("");
+      tip.hidden = false;
+      const left = event.clientX + 16 + tip.offsetWidth > window.innerWidth ? event.clientX - tip.offsetWidth - 16 : event.clientX + 16;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
+    }
+
+    function unhover() {
+      d3.selectAll(".rule").attr("visibility", "hidden");
+      document.getElementById("tip").hidden = true;
+    }
+
+    function select(d0, d1) {
+      ctxSvg.select(".brush").call(brush.move, [x2(d0), x2(d1)]);
+    }
+
+    // Step to the previous or next day of the chosen routines, and show it with one day either side.
+    function jumpTo(dir, fromStart = false) {
+      const on = navRoutines();
+      const days = app.meta.days.filter(d => on.has(d.routine) && d.coverage > 0.9 && plugsOnline(d));
+      if (!days.length) return;
+      const [a, b] = x.domain();
+      const mid = d3.utcDay.floor(new Date((+a + +b) / 2));
+      let target;
+      if (fromStart) target = days[days.length - 1];
+      else if (dir > 0) target = days.find(d => d.t > mid) || days[0];
+      else target = [...days].reverse().find(d => d.t < mid) || days[days.length - 1];
+      select(d3.utcDay.offset(target.t, -1), d3.utcDay.offset(target.t, 2));
+    }
+
+    // A day where the plugs together logged at least 0.2 kWh: the plugs were reporting.
+    const plugsOnline = d => d3.sum(app.keys.filter(k => k !== "other"), k => d.kwh[k] || 0) >= 0.2;
+
+    function updateDayType() {
+      const on = navRoutines();
+      const names = [...on].map(id => routines[id].name.toLowerCase()).join(" or ");
+      const all = app.meta.days.filter(d => on.has(d.routine));
+      const usable = all.filter(d => d.coverage > 0.9 && plugsOnline(d)).length;
+      document.getElementById("day-type").innerHTML =
+        `Stepping through <b>${names}</b> days: ${usable} of ${all.length} in this home have plug data`;
+      if (ctxSvg) paintStrip();
+    }
+
+    async function loadHome(h) {
+      app.home = h;
+      app.months.clear();
+      app.current = null;
+      const meta = await d3.json(`${APPLIANCES}home${h}/overview.json`);
+      meta.days.forEach(d => { d.t = parseDay(d.date); d.routine = state.routineOf.get(dayKey(h, d.date)) ?? null; });
+      app.meta = meta;
+      app.routineOn = t => state.routineOf.get(dayKey(h, d3.utcDay.floor(t))) ?? null;
+      app.series = seriesFor(meta.series);
+      app.keys = app.series.map(d => d.key);
+      const labelled = meta.days.filter(d => d.routine != null).length;
+      const evening = meta.days.filter(d => state.evening.has(d.routine)).length;
+      document.getElementById("facts").textContent =
+        `${meta.hometype.replaceAll("_", " ")}, ${meta.residents} resident${meta.residents === 1 ? "" : "s"}, ${meta.location} · ` +
+        `${evening} of ${labelled} labelled days with plug data are evening-peaker days · ` +
+        `plugs: ${app.series.filter(d => d.key !== "other").map(d => d.label.toLowerCase()).join(", ")}`;
+      d3.select("#routine-key").html("").selectAll("div").data(Object.entries(routines)).join("div")
+        .html(([id, r]) => `<span class="sw" style="background:${r.color}"></span>${r.name}`);
+      d3.select("#routine-key").append("div").html(`<span class="sw" style="background:#e6ebf0"></span>No label (day filtered out)`);
+      setup();
+      jumpTo(+1, true);
+    }
+
+    async function startAppliances() {
+      const homes = await d3.json(`${APPLIANCES}homes.json`);
+      homes.forEach(h => {
+        const days = [...state.routineOf].filter(([k]) => k.startsWith(`${h.home}|`)).map(([, c]) => c);
+        h.labelled = days.length;
+        h.share = days.length ? days.filter(c => state.evening.has(c)).length / days.length : 0;
+      });
+      homes.sort((a, b) => b.share - a.share);
+      const pick = document.getElementById("home");
+      d3.select(pick).selectAll("option").data(homes).join("option")
+        .attr("value", d => d.home)
+        .text(d => `Home ${d.home} · ${d3.format(".0%")(d.share)} evening-peaker days · ${d.hometype.replaceAll("_", " ")}, ${d.residents} res.`);
+      const first = (homes.find(h => h.labelled >= 150) || homes[0]).home;
+      pick.value = first;
+      pick.addEventListener("change", () => loadHome(+pick.value));
+      document.getElementById("prev").addEventListener("click", () => jumpTo(-1));
+      document.getElementById("next").addEventListener("click", () => jumpTo(+1));
+      d3.selectAll(".controls button[data-days]").on("click", function () {
+        const days = +this.dataset.days;
+        const [a, b] = x.domain();
+        const mid = d3.utcDay.floor(new Date((+a + +b) / 2));
+        const s = days === 1 ? mid : d3.utcDay.offset(mid, -Math.floor(days / 2));
+        select(s, d3.utcDay.offset(s, days));
+      });
+      let rt;
+      window.addEventListener("resize", () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => { const d = x.domain(); setup(); select(...d); }, 200);
+      });
+      await loadHome(first);
+    }
+
+    main().catch(error => {
+      console.error(error);
+      d3.select("#status").text(`Could not load the data: ${error.message}`);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+window=winter k=6 seed=6242 cap=60 min_coverage=0.8
+kept_days=9450 homes=230 balanced_days=8975
+seed_ari_median=0.9548 seed_ari_min=0.3439

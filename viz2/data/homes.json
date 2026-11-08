@@ -1,0 +1,635 @@
+[
+ {
+  "home": 90,
+  "hometype": "house_or_bungalow",
+  "residents": 1,
+  "location": "Edinburgh",
+  "days": 447,
+  "labelled_days": 91,
+  "evening_share": 0.527,
+  "plugs": [
+   "kettle",
+   "microwave",
+   "fridgefreezer"
+  ]
+ },
+ {
+  "home": 227,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 209,
+  "labelled_days": 42,
+  "evening_share": 0.5,
+  "plugs": [
+   "vacuumcleaner",
+   "washingmachine",
+   "toaster",
+   "microwave",
+   "kettle",
+   "electricheater"
+  ]
+ },
+ {
+  "home": 61,
+  "hometype": "house_or_bungalow",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 337,
+  "labelled_days": 206,
+  "evening_share": 0.5,
+  "plugs": [
+   "kettle",
+   "dishwasher",
+   "microwave"
+  ]
+ },
+ {
+  "home": 168,
+  "hometype": "house_or_bungalow",
+  "residents": 4,
+  "location": "WestLothian",
+  "days": 259,
+  "labelled_days": 139,
+  "evening_share": 0.475,
+  "plugs": [
+   "washingmachinetumbledrier",
+   "kettle",
+   "microwave",
+   "fridgefreezer",
+   "tumbledrier",
+   "vacuumcleaner",
+   "toaster"
+  ]
+ },
+ {
+  "home": 169,
+  "hometype": "house_or_bungalow",
+  "residents": 1,
+  "location": "WestLothian",
+  "days": 248,
+  "labelled_days": 135,
+  "evening_share": 0.444,
+  "plugs": [
+   "electricheater",
+   "vacuumcleaner",
+   "microwave",
+   "washingmachinetumbledrier",
+   "dishwasher",
+   "fridgefreezer",
+   "toaster",
+   "grill"
+  ]
+ },
+ {
+  "home": 262,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 126,
+  "labelled_days": 75,
+  "evening_share": 0.427,
+  "plugs": [
+   "vacuumcleaner",
+   "fridgefreezer",
+   "toaster",
+   "kettle"
+  ]
+ },
+ {
+  "home": 212,
+  "hometype": "flat",
+  "residents": 3,
+  "location": "EastLothian",
+  "days": 214,
+  "labelled_days": 106,
+  "evening_share": 0.415,
+  "plugs": [
+   "washingmachine",
+   "tumbledrier",
+   "fridgefreezer",
+   "dishwasher",
+   "toaster"
+  ]
+ },
+ {
+  "home": 96,
+  "hometype": "house_or_bungalow",
+  "residents": 5,
+  "location": "Midlothian",
+  "days": 327,
+  "labelled_days": 124,
+  "evening_share": 0.411,
+  "plugs": [
+   "vacuumcleaner",
+   "washingmachine",
+   "kettle",
+   "microwave",
+   "dishwasher",
+   "fridgefreezer"
+  ]
+ },
+ {
+  "home": 264,
+  "hometype": "house_or_bungalow",
+  "residents": 4,
+  "location": "Edinburgh",
+  "days": 103,
+  "labelled_days": 50,
+  "evening_share": 0.4,
+  "plugs": [
+   "dishwasher",
+   "washingmachine",
+   "kettle",
+   "microwave",
+   "toaster",
+   "vacuumcleaner",
+   "electricheater"
+  ]
+ },
+ {
+  "home": 328,
+  "hometype": "flat",
+  "residents": 1,
+  "location": "Edinburgh",
+  "days": 10,
+  "labelled_days": 5,
+  "evening_share": 0.4,
+  "plugs": [
+   "vacuumcleaner",
+   "kettle",
+   "toaster",
+   "fridgefreezer",
+   "microwave"
+  ]
+ },
+ {
+  "home": 242,
+  "hometype": "house_or_bungalow",
+  "residents": 3,
+  "location": "Edinburgh",
+  "days": 146,
+  "labelled_days": 81,
+  "evening_share": 0.395,
+  "plugs": [
+   "vacuumcleaner",
+   "toaster",
+   "dishwasher",
+   "freezer",
+   "washingmachine",
+   "fridge",
+   "microwave"
+  ]
+ },
+ {
+  "home": 175,
+  "hometype": "house_or_bungalow",
+  "residents": 2,
+  "location": "Midlothian",
+  "days": 272,
+  "labelled_days": 150,
+  "evening_share": 0.367,
+  "plugs": [
+   "dehumidifier",
+   "fridgefreezer",
+   "washingmachine",
+   "microwave",
+   "kettle",
+   "toaster",
+   "dishwasher",
+   "vacuumcleaner"
+  ]
+ },
+ {
+  "home": 128,
+  "hometype": "flat",
+  "residents": 1,
+  "location": "Edinburgh",
+  "days": 326,
+  "labelled_days": 171,
+  "evening_share": 0.31,
+  "plugs": [
+   "vacuumcleaner",
+   "microwave",
+   "toaster",
+   "washingmachine",
+   "kettle",
+   "fridgefreezer"
+  ]
+ },
+ {
+  "home": 238,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 74,
+  "labelled_days": 35,
+  "evening_share": 0.286,
+  "plugs": [
+   "toaster",
+   "microwave",
+   "washingmachine",
+   "dishwasher",
+   "vacuumcleaner"
+  ]
+ },
+ {
+  "home": 249,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 154,
+  "labelled_days": 7,
+  "evening_share": 0.286,
+  "plugs": [
+   "washingmachinetumbledrier",
+   "fridgefreezer",
+   "kettle",
+   "microwave",
+   "dishwasher"
+  ]
+ },
+ {
+  "home": 65,
+  "hometype": "house_or_bungalow",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 524,
+  "labelled_days": 340,
+  "evening_share": 0.285,
+  "plugs": [
+   "vacuumcleaner",
+   "kettle",
+   "washingmachine",
+   "dishwasher"
+  ]
+ },
+ {
+  "home": 263,
+  "hometype": "house_or_bungalow",
+  "residents": 4,
+  "location": "Fife",
+  "days": 114,
+  "labelled_days": 61,
+  "evening_share": 0.279,
+  "plugs": [
+   "fridgefreezer",
+   "electricoven",
+   "microwave",
+   "dishwasher",
+   "toaster",
+   "washingmachinetumbledrier"
+  ]
+ },
+ {
+  "home": 105,
+  "hometype": "flat",
+  "residents": 1,
+  "location": "Midlothian",
+  "days": 402,
+  "labelled_days": 272,
+  "evening_share": 0.257,
+  "plugs": [
+   "kettle",
+   "fridgefreezer",
+   "washingmachine",
+   "microwave",
+   "dishwasher",
+   "vacuumcleaner"
+  ]
+ },
+ {
+  "home": 228,
+  "hometype": "flat",
+  "residents": 0,
+  "location": "Edinburgh",
+  "days": 194,
+  "labelled_days": 97,
+  "evening_share": 0.237,
+  "plugs": [
+   "washingmachine",
+   "fridgefreezer",
+   "appliance",
+   "microwave"
+  ]
+ },
+ {
+  "home": 145,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 244,
+  "labelled_days": 124,
+  "evening_share": 0.226,
+  "plugs": [
+   "vacuumcleaner",
+   "fridgefreezer",
+   "washingmachine"
+  ]
+ },
+ {
+  "home": 225,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 193,
+  "labelled_days": 102,
+  "evening_share": 0.225,
+  "plugs": [
+   "toaster",
+   "freezer",
+   "fridgefreezer"
+  ]
+ },
+ {
+  "home": 106,
+  "hometype": "flat",
+  "residents": 1,
+  "location": "Edinburgh",
+  "days": 394,
+  "labelled_days": 192,
+  "evening_share": 0.208,
+  "plugs": [
+   "kettle",
+   "microwave",
+   "washingmachine",
+   "fridgefreezer"
+  ]
+ },
+ {
+  "home": 62,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 629,
+  "labelled_days": 480,
+  "evening_share": 0.188,
+  "plugs": [
+   "fridgefreezer",
+   "kettle",
+   "washingmachine",
+   "dishwasher",
+   "vacuumcleaner"
+  ]
+ },
+ {
+  "home": 255,
+  "hometype": "flat",
+  "residents": 3,
+  "location": "Edinburgh",
+  "days": 104,
+  "labelled_days": 61,
+  "evening_share": 0.18,
+  "plugs": [
+   "microwave",
+   "dishwasher",
+   "fridgefreezer",
+   "toaster",
+   "washingmachine",
+   "vacuumcleaner"
+  ]
+ },
+ {
+  "home": 162,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 224,
+  "labelled_days": 121,
+  "evening_share": 0.165,
+  "plugs": [
+   "vacuumcleaner",
+   "kettle",
+   "fridgefreezer",
+   "washingmachinetumbledrier"
+  ]
+ },
+ {
+  "home": 208,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 164,
+  "labelled_days": 91,
+  "evening_share": 0.143,
+  "plugs": [
+   "fridgefreezer",
+   "kettle",
+   "appliance",
+   "washingmachine"
+  ]
+ },
+ {
+  "home": 171,
+  "hometype": "flat",
+  "residents": 0,
+  "location": "Edinburgh",
+  "days": 201,
+  "labelled_days": 22,
+  "evening_share": 0.136,
+  "plugs": [
+   "fridgefreezer",
+   "washingmachine",
+   "microwave",
+   "toaster"
+  ]
+ },
+ {
+  "home": 140,
+  "hometype": "flat",
+  "residents": 3,
+  "location": "Edinburgh",
+  "days": 186,
+  "labelled_days": 91,
+  "evening_share": 0.132,
+  "plugs": [
+   "fridgefreezer",
+   "electricheater"
+  ]
+ },
+ {
+  "home": 266,
+  "hometype": "house_or_bungalow",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 153,
+  "labelled_days": 62,
+  "evening_share": 0.097,
+  "plugs": [
+   "microwave",
+   "fridge",
+   "fridgefreezer",
+   "washingmachinetumbledrier",
+   "appliance",
+   "vacuumcleaner"
+  ]
+ },
+ {
+  "home": 73,
+  "hometype": "flat",
+  "residents": 3,
+  "location": "Edinburgh",
+  "days": 486,
+  "labelled_days": 309,
+  "evening_share": 0.091,
+  "plugs": [
+   "kettle",
+   "washingmachine",
+   "fridgefreezer"
+  ]
+ },
+ {
+  "home": 136,
+  "hometype": "flat",
+  "residents": 1,
+  "location": "Edinburgh",
+  "days": 320,
+  "labelled_days": 226,
+  "evening_share": 0.088,
+  "plugs": [
+   "vacuumcleaner",
+   "kettle",
+   "microwave",
+   "freezer",
+   "fridge",
+   "washingmachine",
+   "dishwasher",
+   "dehumidifier"
+  ]
+ },
+ {
+  "home": 63,
+  "hometype": "house_or_bungalow",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 574,
+  "labelled_days": 363,
+  "evening_share": 0.083,
+  "plugs": [
+   "washingmachinetumbledrier",
+   "microwave",
+   "dishwasher",
+   "kettle",
+   "vacuumcleaner"
+  ]
+ },
+ {
+  "home": 139,
+  "hometype": "flat",
+  "residents": 3,
+  "location": "Edinburgh",
+  "days": 249,
+  "labelled_days": 147,
+  "evening_share": 0.075,
+  "plugs": [
+   "vacuumcleaner",
+   "dishwasher",
+   "fridgefreezer",
+   "washingmachine",
+   "toaster"
+  ]
+ },
+ {
+  "home": 231,
+  "hometype": "house_or_bungalow",
+  "residents": 2,
+  "location": "Midlothian",
+  "days": 132,
+  "labelled_days": 69,
+  "evening_share": 0.058,
+  "plugs": [
+   "vacuumcleaner",
+   "microwave",
+   "kettle",
+   "fridge",
+   "dishwasher",
+   "toaster",
+   "washingmachine"
+  ]
+ },
+ {
+  "home": 268,
+  "hometype": "house_or_bungalow",
+  "residents": 1,
+  "location": "Fife",
+  "days": 81,
+  "labelled_days": 53,
+  "evening_share": 0.057,
+  "plugs": [
+   "vacuumcleaner",
+   "kettle",
+   "fridgefreezer",
+   "microwave",
+   "toaster",
+   "washingmachine"
+  ]
+ },
+ {
+  "home": 146,
+  "hometype": "house_or_bungalow",
+  "residents": 4,
+  "location": "Midlothian",
+  "days": 221,
+  "labelled_days": 117,
+  "evening_share": 0.034,
+  "plugs": [
+   "vacuumcleaner",
+   "microwave",
+   "kettle",
+   "washingmachinetumbledrier"
+  ]
+ },
+ {
+  "home": 259,
+  "hometype": "house_or_bungalow",
+  "residents": 2,
+  "location": "Midlothian",
+  "days": 27,
+  "labelled_days": 14,
+  "evening_share": 0.0,
+  "plugs": [
+   "vacuumcleaner",
+   "toaster",
+   "dishwasher",
+   "kettle",
+   "microwave",
+   "fridgefreezer",
+   "freezer",
+   "tumbledrier"
+  ]
+ },
+ {
+  "home": 276,
+  "hometype": "flat",
+  "residents": 3,
+  "location": "Edinburgh",
+  "days": 20,
+  "labelled_days": 3,
+  "evening_share": 0.0,
+  "plugs": [
+   "freezer",
+   "toaster",
+   "washingmachinetumbledrier",
+   "fridge",
+   "kettle",
+   "microwave"
+  ]
+ },
+ {
+  "home": 311,
+  "hometype": "flat",
+  "residents": 2,
+  "location": "Edinburgh",
+  "days": 10,
+  "labelled_days": 6,
+  "evening_share": 0.0,
+  "plugs": [
+   "fridgefreezer",
+   "kettle",
+   "toaster",
+   "washingmachine",
+   "dishwasher",
+   "vacuumcleaner"
+  ]
+ }
+]

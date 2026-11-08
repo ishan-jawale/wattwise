@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Raw IDEAL sensor files: public on Edinburgh DataShare, fetch with viz2/fetch_appliance_data.py
+data/ideal/sensordata
+data/ideal/sensordata/
+data/ideal/auxiliarydata/
+
+# download and run leftovers
+*.part
+clustering/output/progress.json

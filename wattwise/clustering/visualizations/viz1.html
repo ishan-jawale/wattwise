@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WattWise — Daily routines and peak use</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 0 24px;
+      font-family: system-ui, sans-serif;
+      color: #263238;
+      background: #f7f9fb;
+    }
+
+    h1 { margin-bottom: 8px; }
+
+    .note {
+      color: #667085;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    #cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      margin-top: 24px;
+    }
+
+    .card {
+      padding: 24px;
+      background: white;
+      border: 1px solid #e2e7ed;
+      border-top: 4px solid var(--color);
+      border-radius: 16px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    .description { margin: 6px 0 16px; }
+
+    svg {
+      display: block;
+      width: 100%;
+    }
+
+    .share {
+      margin: 18px 0 4px;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--color);
+    }
+
+    .share span {
+      font-size: 14px;
+      font-weight: 400;
+      color: #667085;
+    }
+
+    .axis text { fill: #667085; }
+    .axis path, .axis line { stroke: #dce2e8; }
+
+    .peak-key {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 6px;
+      background: #ffe8bd;
+      vertical-align: middle;
+    }
+
+    footer { margin: 24px 0; }
+
+    .peak-panel {
+      margin: 32px 0;
+      padding: 24px;
+      background: white;
+      border: 1px solid #e2e7ed;
+      border-radius: 16px;
+    }
+
+    .peak-panel h2 { margin: 0 0 8px; font-size: 26px; }
+    #peak-chart { margin: 24px 0 16px; overflow-x: auto; }
+    #peak-chart svg { min-width: 820px; }
+
+    @media (max-width: 700px) {
+      #cards { grid-template-columns: 1fr; }
+      body { padding: 0 16px; margin-top: 24px; }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Daily routines found</h1>
+  <div id="status" class="note">Loading profiles...</div>
+
+  <p class="note">
+    <span class="peak-key"></span>
+    Shaded region: 5–8 pm · UK local time
+  </p>
+
+  <div id="cards"></div>
+
+  <footer class="note">
+    Line: average daily profile. Band: middle 50% of values at each hour.<br>
+    Each chart uses the same scale. Percentages below the charts show each
+    routine’s share of estimated consumption across the retained days.
+  </footer>
+
+  <section class="peak-panel" aria-labelledby="peak-heading">
+    <h2 id="peak-heading">Who drives the peak?</h2>
+    <p class="note">
+      Each routine’s share of total electricity use, compared with its share
+      during the 5–8 pm peak window.
+    </p>
+    <div id="peak-chart"></div>
+    <p class="note">
+      Grey bars show total use; colored bars show peak use. Both use the same scale.<br>
+      <strong>Leverage = share of peak ÷ share of total use.</strong>
+      Above ×1.0 means a routine contributes more to the peak than its overall use suggests.<br>
+      Results describe the retained home-days in the reference k = 5 run.
+    </p>
+  </section>
+
+  <script>
+    async function main() {
+      const data = await d3.csv(
+        "../data/homeday_profiles_clustered.csv",
+        d3.autoType
+      );
+
+      // These names describe this particular k = 5 clustering.
+      const routines = {
+        0: {
+          name: "Mid-morning peaker",
+          description: "A broad morning peak around 8–11 am.",
+          color: "#1685b0"
+        },
+        1: {
+          name: "Late-evening peaker",
+          description: "Most active in the evening, around 7–11 pm.",
+          color: "#8864bc"
+        },
+        2: {
+          name: "Steady / daytime use",
+          description: "A relatively even profile with a broad daytime rise.",
+          color: "#159b83"
+        },
+        3: {
+          name: "Early-evening peaker",
+          description: "A strong peak within the 5–8 pm window.",
+          color: "#c78308"
+        },
+        4: {
+          name: "Sharp morning peaker",
+          description: "A concentrated spike around 7–8 am.",
+          color: "#cc6699"
+        }
+      };
+
+      // Both visualizations share the same profiles and cluster labels.
+      const peakWh = day => day.daily_wh * (day.p17 + day.p18 + day.p19);
+      const totalPeakWh = d3.sum(data, peakWh);
+      const totalEnergy = d3.sum(data, d => d.daily_wh);
+      const groups = d3.group(data, d => d.cluster);
+
+      // Summarize the 24 hourly shares within each cluster.
+      const clusters = Array.from(groups, ([id, days]) => ({
+        id,
+        count: days.length,
+        energyShare: d3.sum(days, d => d.daily_wh) / totalEnergy,
+        peakShare: d3.sum(days, peakWh) / totalPeakWh,
+
+        hours: d3.range(24).map(hour => {
+          const column = `p${String(hour).padStart(2, "0")}`;
+          const values = days.map(d => d[column]).sort(d3.ascending);
+
+          return {
+            hour,
+            mean: d3.mean(values),
+            lower: d3.quantileSorted(values, 0.25),
+            upper: d3.quantileSorted(values, 0.75)
+          };
+        })
+      })).sort((a, b) => a.id - b.id);
+
+      const width = 460;
+      const height = 240;
+      const margin = { top: 25, right: 15, bottom: 35, left: 45 };
+
+      const x = d3.scaleLinear()
+        .domain([0, 24])
+        .range([margin.left, width - margin.right]);
+
+      // Shared y-axis so differences between cards remain comparable.
+      const maximum = d3.max(
+        clusters,
+        c => d3.max(c.hours, d => Math.max(d.mean, d.upper))
+      );
+
+      const y = d3.scaleLinear()
+        .domain([0, maximum * 1.1])
+        .nice()
+        .range([height - margin.bottom, margin.top]);
+
+      // Hourly values are positioned at the middle of each hour.
+      const line = d3.line()
+        .x(d => x(d.hour + 0.5))
+        .y(d => y(d.mean));
+
+      const band = d3.area()
+        .x(d => x(d.hour + 0.5))
+        .y0(d => y(d.lower))
+        .y1(d => y(d.upper));
+
+      clusters.forEach(cluster => {
+        const routine = routines[cluster.id];
+
+        const card = d3.select("#cards")
+          .append("article")
+          .attr("class", "card")
+          .style("--color", routine.color);
+
+        card.append("h2").text(routine.name);
+
+        card.append("p")
+          .attr("class", "note description")
+          .text(routine.description);
+
+        const svg = card.append("svg")
+          .attr("viewBox", `0 0 ${width} ${height}`)
+          .attr("role", "img")
+          .attr("aria-label", `${routine.name}: average profile and percentile band`);
+
+        svg.append("text")
+          .attr("x", margin.left)
+          .attr("y", 12)
+          .attr("fill", "#667085")
+          .attr("font-size", 11)
+          .text("Share of daily consumption");
+
+        // Peak window, from 17:00 to 20:00.
+        svg.append("rect")
+          .attr("x", x(17))
+          .attr("y", margin.top)
+          .attr("width", x(20) - x(17))
+          .attr("height", height - margin.top - margin.bottom)
+          .attr("fill", "#ffe8bd");
+
+        svg.append("g")
+          .attr("class", "axis")
+          .attr("transform", `translate(0, ${height - margin.bottom})`)
+          .call(
+            d3.axisBottom(x)
+              .tickValues([0, 6, 12, 18, 24])
+              .tickFormat(h => `${h}:00`)
+              .tickSizeOuter(0)
+          );
+
+        svg.append("g")
+          .attr("class", "axis")
+          .attr("transform", `translate(${margin.left}, 0)`)
+          .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(".0%")));
+
+        svg.append("path")
+          .datum(cluster.hours)
+          .attr("d", band)
+          .attr("fill", routine.color)
+          .attr("opacity", 0.18);
+
+        svg.append("path")
+          .datum(cluster.hours)
+          .attr("d", line)
+          .attr("fill", "none")
+          .attr("stroke", routine.color)
+          .attr("stroke-width", 3)
+          .attr("stroke-linejoin", "round");
+
+        // Hover near the line to see an hour's values.
+        svg.selectAll("circle")
+          .data(cluster.hours)
+          .join("circle")
+          .attr("cx", d => x(d.hour + 0.5))
+          .attr("cy", d => y(d.mean))
+          .attr("r", 8)
+          .attr("fill", "transparent")
+          .append("title")
+          .text(d =>
+            `${d.hour}:00–${d.hour + 1}:00\n` +
+            `Average: ${d3.format(".1%")(d.mean)}\n` +
+            `Middle 50%: ${d3.format(".1%")(d.lower)}–${d3.format(".1%")(d.upper)}`
+          );
+
+        const share = card.append("p").attr("class", "share");
+        share.append("strong").text(d3.format(".1%")(cluster.energyShare));
+        share.append("span").text(" of estimated consumption");
+
+        card.append("div")
+          .attr("class", "note")
+          .text(
+            `${d3.format(",")(cluster.count)} home-days · ` +
+            `${d3.format(".1%")(cluster.count / data.length)} of retained days`
+          );
+      });
+
+      const peakSummary = clusters.map(cluster => ({
+        ...routines[cluster.id],
+        useShare: cluster.energyShare,
+        peakShare: cluster.peakShare,
+        leverage: cluster.peakShare / cluster.energyShare
+      })).sort((a, b) => b.leverage - a.leverage);
+
+      drawPeakChart(peakSummary);
+
+      d3.select("#status").text(
+        `${d3.format(",")(data.length)} home-days · ` +
+        `${clusters.length} routines · k-means`
+      );
+    }
+
+    function drawPeakChart(data) {
+      const width = 1080;
+      const rowHeight = 100;
+      const top = 40;
+      const height = top + data.length * rowHeight;
+      const percent = d3.format(".1%");
+      const multiplier = d3.format(".2f");
+
+      const largestShare = d3.max(data, d => Math.max(d.useShare, d.peakShare));
+      const x = d3.scaleLinear()
+        .domain([0, largestShare * 1.1])
+        .nice()
+        .range([310, 840]);
+
+      const svg = d3.select("#peak-chart")
+        .append("svg")
+        .attr("viewBox", `0 0 ${width} ${height}`)
+        .attr("role", "img")
+        .attr("aria-label", "Each routine’s share of total and peak electricity use");
+
+      svg.append("g")
+        .attr("class", "axis")
+        .attr("transform", `translate(0, ${top - 10})`)
+        .call(d3.axisTop(x).ticks(5, ".0%").tickSize(0));
+
+      svg.append("text")
+        .attr("x", 1045)
+        .attr("y", top - 14)
+        .attr("text-anchor", "end")
+        .attr("fill", "#667085")
+        .attr("font-size", 13)
+        .text("Peak leverage");
+
+      data.forEach((routine, index) => {
+        const row = svg.append("g")
+          .attr("transform", `translate(0, ${top + index * rowHeight})`);
+
+        // Highlight the routine with the highest peak leverage.
+        row.append("rect")
+          .attr("x", 0)
+          .attr("y", 3)
+          .attr("width", width)
+          .attr("height", rowHeight - 10)
+          .attr("rx", 12)
+          .attr("fill", index === 0 ? "#eef3f6" : "white");
+
+        row.append("rect")
+          .attr("x", 16)
+          .attr("y", 39)
+          .attr("width", 14)
+          .attr("height", 14)
+          .attr("rx", 4)
+          .attr("fill", routine.color);
+
+        row.append("text")
+          .attr("x", 44)
+          .attr("y", 51)
+          .attr("font-size", 17)
+          .attr("font-weight", 600)
+          .text(routine.name);
+
+        const bars = [
+          { label: "use", share: routine.useShare, color: "#a8b5bf", y: 23 },
+          { label: "peak", share: routine.peakShare, color: routine.color, y: 55 }
+        ];
+
+        bars.forEach(bar => {
+          row.append("text")
+            .attr("x", x(0) - 18)
+            .attr("y", bar.y + 13)
+            .attr("text-anchor", "end")
+            .attr("fill", "#667085")
+            .attr("font-size", 14)
+            .text(bar.label);
+
+          row.append("rect")
+            .attr("x", x(0))
+            .attr("y", bar.y)
+            .attr("width", x.range()[1] - x(0))
+            .attr("height", 16)
+            .attr("rx", 4)
+            .attr("fill", "#eaf0f4");
+
+          row.append("rect")
+            .attr("x", x(0))
+            .attr("y", bar.y)
+            .attr("width", x(bar.share) - x(0))
+            .attr("height", 16)
+            .attr("rx", 4)
+            .attr("fill", bar.color)
+            .append("title")
+            .text(`${routine.name} — ${bar.label}: ${percent(bar.share)}`);
+
+          row.append("text")
+            .attr("x", 860)
+            .attr("y", bar.y + 13)
+            .attr("font-size", 14)
+            .attr("font-weight", bar.label === "peak" ? 700 : 400)
+            .text(percent(bar.share));
+        });
+
+        row.append("text")
+          .attr("x", 1045)
+          .attr("y", 55)
+          .attr("text-anchor", "end")
+          .attr("font-size", 28)
+          .attr("font-weight", 700)
+          .attr("fill", routine.leverage > 1 ? routine.color : "#667085")
+          .text(`×${multiplier(routine.leverage)}`);
+      });
+    }
+
+    main().catch(error => {
+      console.error(error);
+      d3.select("#status").text(`Could not load the data: ${error.message}`);
+    });
+  </script>
+</body>
+</html>
