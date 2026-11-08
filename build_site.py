@@ -32,6 +32,8 @@ def size_mb(path):
 def main():
     # clear the old build but keep the Vercel link (.vercel/, .env.local, .gitignore)
     for old in SITE.glob("*") if SITE.exists() else []:
+        if old.name.startswith("."):
+            continue
         shutil.rmtree(old) if old.is_dir() else old.unlink()
     (SITE / "data").mkdir(parents=True)
     (SITE / "appliances").mkdir()
