@@ -17,3 +17,7 @@ clustering/output/progress.json
 clustering/report.py
 clustering/serve.py
 clustering/output/report.html
+
+# built by build_site.py, deployed to Vercel
+site/
+.vercel/

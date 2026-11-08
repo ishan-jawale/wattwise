@@ -6,7 +6,7 @@ The repo holds the code, every derived dataset the team built, and the visualiza
 
 ## Visualizations
 
-The wattwise page (`wattwise/clustering/visualizations/index.html`) has three linked views. To open it locally, see [Viewing the visualizations](#viewing-the-visualizations).
+The wattwise page (`wattwise/clustering/visualizations/index.html`) has three linked views. It is live at https://wattwise-taupe-seven.vercel.app. To open it locally, see [Viewing the visualizations](#viewing-the-visualizations).
 
 ### 1. Daily routines
 
@@ -75,6 +75,17 @@ python3 -m http.server 8767
 ```
 
 Then open http://localhost:8767/wattwise/clustering/visualizations/index.html for the full wattwise page. The standalone appliance view is at http://localhost:8767/viz2/.
+
+## Deploying the site
+
+The live site is a static copy of the wattwise page. `build_site.py` puts the page and its data in `site/` (ignored by git). Vercel's free plan takes at most 100 MB per CLI deployment, so the site's appliance view has the 10 homes with the most evening-peaker days instead of all 39.
+
+```
+.venv/bin/python build_site.py
+cd site && npx vercel deploy --prod
+```
+
+The first deployment needs `npx vercel link --project wattwise` inside `site/`. A rebuild keeps that link.
 
 ## Rebuilding the results
 
