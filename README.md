@@ -1,8 +1,36 @@
-# WattWise
+# wattwise
 
-WattWise asks which household daily routines build the evening electricity peak (5 to 8 pm, UK local time). It uses the IDEAL Household Energy Dataset: second-level electricity, appliance and room data from 255 homes in and around Edinburgh, 2016 to 2018. This is Team 024's group project for CSE 6242 at Georgia Tech.
+wattwise asks which household daily routines build the evening electricity peak (5 to 8 pm, UK local time). It uses the IDEAL Household Energy Dataset: second-level electricity, appliance and room data from 255 homes in and around Edinburgh, 2016 to 2018. This is Team 024's group project for CSE 6242 at Georgia Tech.
 
 The repo holds the code, every derived dataset the team built, and the visualizations. The raw IDEAL sensor files are not here (see [Raw data](#raw-data)).
+
+## Visualizations
+
+The wattwise page (`wattwise/clustering/visualizations/index.html`) has three linked views. To open it locally, see [Viewing the visualizations](#viewing-the-visualizations).
+
+### 1. Daily routines
+
+k-means (k = 5) groups 33,905 home-days by the shape of their 24-hour load. Each card shows a routine's average day, the middle 50% of days at each hour, and its share of total consumption. The two routines with peak leverage above 1 carry an "evening peaker" badge.
+
+![Daily routines found by k-means, one card per routine](docs/images/routines.png)
+
+### 2. Who drives the peak?
+
+Each routine's share of total use against its share of the 5 to 8 pm peak. Leverage is share of peak divided by share of use. The early-evening routine supplies 33.8% of the peak from 21.0% of use (×1.61). Selecting a routine here makes view 3 step through that routine's days.
+
+![Share of use and share of peak for each routine, with leverage](docs/images/peak-leverage.png)
+
+### 3. Inside the evening peak
+
+One enhanced home at a time. Plug-metered appliances are stacked under the whole-home total, with room temperatures underneath and the whole study at the bottom, colored by each day's routine. Homes are listed by their share of evening-peaker days. Previous and Next step through those days, and a brush or scroll zooms from months down to minutes.
+
+![Appliance power under the whole-home total for one home, with room temperatures and the study overview](docs/images/appliance-view.png)
+
+### Results report
+
+`clustering/output/report.html` documents the reference run (k = 6) and the robustness checks: the full period against winter, a coverage × k sweep over 48 runs, what k-means sees in real days, and the appliance comparison across the 39 enhanced homes.
+
+![Results report: summary, and real days behind each k-means centre](docs/images/report.png)
 
 ## Layout
 
@@ -15,7 +43,7 @@ wattwise/                     step 1 pipeline and the team's k = 5 clustering
     notebooks/                clean_data, cluster_k_5, peak_contributions
     data/                     homeday_profiles_cleaned.csv, homeday_profiles_clustered.csv, cluster_peak_summary.csv
     visualizations/
-      index.html              the WattWise page: routines, peak leverage, appliance view
+      index.html              the wattwise page: routines, peak leverage, appliance view
       viz1.html               routines and peak leverage on their own
 clustering/                   reference k-means (k = 6), robustness sweep, appliance analysis
   kmeans_reference.py         filters, k sweep, fit, seed stability, peak leverage, export
@@ -53,7 +81,7 @@ The pages load their data with `fetch`, so they need a local web server. They al
 python3 -m http.server 8767
 ```
 
-Then open http://localhost:8767/wattwise/clustering/visualizations/index.html for the full WattWise page. The standalone appliance view is at http://localhost:8767/viz2/.
+Then open http://localhost:8767/wattwise/clustering/visualizations/index.html for the full wattwise page. The standalone appliance view is at http://localhost:8767/viz2/.
 
 For the results report, run `.venv/bin/python clustering/serve.py` and open http://localhost:8765. It rebuilds the report whenever a file in `clustering/output/` changes.
 
@@ -90,9 +118,9 @@ The script reads the zip's index and downloads only the matching files. If the c
 
 ## Things to know
 
-- WattWise times (`date`, `hour`, `p00` to `p23`) are Europe/London local time. IDEAL timestamps are UTC.
+- wattwise times (`date`, `hour`, `p00` to `p23`) are Europe/London local time. IDEAL timestamps are UTC.
 - Appliance plugs report "on change (or approx every hour)", so each reading is held for up to 65 minutes. Plugs report on about 44% of labelled days (median), and an offline plug shows as 0 W.
-- Two clusterings are in the repo. The team's k = 5 run (`wattwise/clustering/`) drives the WattWise page. The k = 6 reference run and the sweep (`clustering/`) check how robust the leverage result is.
+- Two clusterings are in the repo. The team's k = 5 run (`wattwise/clustering/`) drives the wattwise page. The k = 6 reference run and the sweep (`clustering/`) check how robust the leverage result is.
 
 ## Data licence and citation
 

@@ -1,4 +1,4 @@
-# WattWise: Step 1, hourly load and home-day profiles
+# wattwise: Step 1, hourly load and home-day profiles
 
 This step turns the IDEAL per-second mains electricity readings into:
 

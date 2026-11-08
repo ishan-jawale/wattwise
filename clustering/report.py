@@ -1,4 +1,4 @@
-"""Build the WattWise results report (HTML) from clustering/output/.
+"""Build the wattwise results report (HTML) from clustering/output/.
 
     .venv/bin/python clustering/report.py
 
@@ -385,7 +385,7 @@ def main():
     ref = sw[(sw.min_coverage == 0.8) & (sw.k == 6)]
     k_done = sorted(sw.k.unique())
 
-    page = f"""<title>WattWise Routine Comparison</title>
+    page = f"""<title>wattwise Routine Comparison</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -466,7 +466,7 @@ code {{ font: 13px var(--mono); }}
 <main>
 {progress_banner()}
 <header style="display:grid;gap:12px">
-  <div class="eyebrow">PeakLens · WattWise profiles · k-means, k = 6 · main run: full period</div>
+  <div class="eyebrow">wattwise · k-means, k = 6 · main run: full period</div>
   <h1>Evening routines supply the peak across the whole study</h1>
   <p class="lede">The <b>main run</b> uses the full period: every kept day
   ({int(frun['kept_days']):,} home-days, {frun['homes']} homes). The <b>winter run</b> (Dec 2017 to Mar 2018,

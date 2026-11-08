@@ -4,7 +4,7 @@
 
 For each enhanced home, compares the 17:00-20:00 energy on its evening-peak days (routines with
 L > 1 in the full-period run) with its other labelled days, split into appliance groups.
-Whole-home energy is WattWise hourly load; plug energy uses the hold rule in appliances.py.
+Whole-home energy is wattwise hourly load; plug energy uses the hold rule in appliances.py.
 Writes clustering/output/appliance_peak_by_home.csv and appliance_peak_summary.csv.
 """
 import glob

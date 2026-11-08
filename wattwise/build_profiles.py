@@ -1,5 +1,5 @@
 """
-WattWise - Step 1: hourly mains load + normalised 24-hour home-day profiles.
+wattwise - Step 1: hourly mains load + normalised 24-hour home-day profiles.
 
 Reads ONLY the 1-second combined mains files
     sensordata/home<id>_<room>_sensor<id>_electric-mains_electric-combined.csv.gz
