@@ -26,12 +26,6 @@ One enhanced home at a time. Plug-metered appliances are stacked under the whole
 
 ![Appliance power under the whole-home total for one home, with room temperatures and the study overview](docs/images/appliance-view.png)
 
-### Results report
-
-`clustering/output/report.html` documents the reference run (k = 6) and the robustness checks: the full period against winter, a coverage × k sweep over 48 runs, what k-means sees in real days, and the appliance comparison across the 39 enhanced homes.
-
-![Results report: summary, and real days behind each k-means centre](docs/images/report.png)
-
 ## Layout
 
 ```
@@ -51,8 +45,7 @@ clustering/                   reference k-means (k = 6), robustness sweep, appli
   test_leverage.py            unit test for the leverage formula
   appliances.py               one home: appliance energy in 5 to 8 pm per routine
   appliances_all.py           all enhanced homes: evening-peak days against other days
-  report.py, serve.py         results report (output/report.html) and a live local server for it
-  output/                     labels, cluster summaries, sweep, scores, plots, report
+  output/                     labels, cluster summaries, sweep, scores, plots
 viz2/                         appliance view data pipeline
   fetch_appliance_data.py     downloads only the needed files from IDEAL DataShare (HTTP range requests)
   prep_home.py                one home -> minute-level JSON for the appliance view
@@ -82,8 +75,6 @@ python3 -m http.server 8767
 ```
 
 Then open http://localhost:8767/wattwise/clustering/visualizations/index.html for the full wattwise page. The standalone appliance view is at http://localhost:8767/viz2/.
-
-For the results report, run `.venv/bin/python clustering/serve.py` and open http://localhost:8765. It rebuilds the report whenever a file in `clustering/output/` changes.
 
 ## Rebuilding the results
 

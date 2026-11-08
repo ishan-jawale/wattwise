@@ -12,3 +12,8 @@ data/ideal/auxiliarydata/
 # download and run leftovers
 *.part
 clustering/output/progress.json
+
+# results report: kept locally, not part of the repo
+clustering/report.py
+clustering/serve.py
+clustering/output/report.html
