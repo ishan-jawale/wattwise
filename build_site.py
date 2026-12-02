@@ -19,7 +19,7 @@ SITE = Path("site")
 PAGE = Path("wattwise/clustering/visualizations/index.html")
 CLUSTER_DATA = Path("wattwise/clustering/data")
 APPLIANCES = Path("viz2/data")
-BUDGET_MB = 90
+BUDGET_MB = 92
 MIN_LABELLED_DAYS = 100
 
 HOURS = [f"p{h:02d}" for h in range(24)]
@@ -43,7 +43,9 @@ def main():
                      ('"../data/cluster_peak_summary.csv"', '"data/cluster_peak_summary.csv"'),
                      ('"../../../viz2/data/"', '"appliances/"'),
                      ('"../../../solar/output/summary.csv"', '"data/solar_summary.csv"'),
-                     ('"../../../solar/output/hourly_mean.csv"', '"data/solar_hourly_mean.csv"')]:
+                     ('"../../../solar/output/home_year.csv"', '"data/solar_home_year.csv"'),
+                     ('"../../../solar/output/home_month.csv"', '"data/solar_home_month.csv"'),
+                     ('"../../../solar/output/area_summary.csv"', '"data/solar_area_summary.csv"')]:
         assert old in page, old
         page = page.replace(old, new)
     (SITE / "index.html").write_text(page)
@@ -54,11 +56,20 @@ def main():
     slim[HOURS] = slim[HOURS].round(5)
     slim.to_csv(SITE / "data" / "homeday_profiles_clustered.csv", index=False)
     shutil.copy(CLUSTER_DATA / "cluster_peak_summary.csv", SITE / "data")
-    # the page shows calibrated solar only
-    for src, name in [("solar/output/summary.csv", "solar_summary.csv"),
-                      ("solar/output/hourly_mean.csv", "solar_hourly_mean.csv")]:
-        solar = pd.read_csv(src)
-        solar[solar.calibrated].to_csv(SITE / "data" / name, index=False)
+    # the page shows calibrated solar and batteries of 0 or 5 kWh only
+    for name in ["summary", "home_year", "home_month", "area_summary"]:
+        solar = pd.read_csv(f"solar/output/{name}.csv")
+        if "calibrated" in solar:
+            solar = solar[solar.calibrated]
+        solar = solar[solar.battery_kwh.isin([0, 5])]
+        if name == "summary":  # the page draws the two coverage shares
+            solar = solar[["direction", "calibrated", "kwp", "battery_kwh", "routine", "season",
+                           "solar_share_of_use", "solar_share_of_peak"]].round(4)
+        if name == "home_month":  # the page draws use, generated and saved
+            solar = solar.drop(columns="export_kwh_per_day").round(2)
+        if name == "home_year":
+            solar = solar.drop(columns=["load_kwh_days", "load_kwh_year"]).round(2)
+        solar.to_csv(SITE / "data" / f"solar_{name}.csv", index=False)
 
     summary = pd.read_csv(CLUSTER_DATA / "cluster_peak_summary.csv")
     evening = set(summary.loc[summary.leverage > 1, "cluster"])

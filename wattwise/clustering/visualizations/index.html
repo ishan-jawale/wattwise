@@ -6,13 +6,14 @@
   <title>wattwise</title>
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 
   <!--
     wattwise: one page, three linked views, in the style of viz1.html.
       1. Daily routines found      (homeday_profiles_clustered.csv, k = 5)
       2. Who drives the peak?      (cluster_peak_summary.csv)
       3. Inside the evening peak   (appliance data from ../../../viz2/data/, built by viz2/prep_home.py)
-      4. Can solar cover the peak? (../../../solar/output/, built by solar/simulate.py and solar/summarize.py)
+      4. What would rooftop solar have saved? (../../../solar/output/, built by solar/simulate.py and solar/summarize.py)
     Serve from the project folder:  python3 -m http.server 8767
     then open http://localhost:8767/wattwise/clustering/visualizations/index.html
   -->
@@ -237,16 +238,28 @@
     .solar-controls { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 16px 0 4px; }
     .solar-controls .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .solar-controls button[aria-pressed="true"] { background: #263238; color: white; border-color: #263238; }
-    #solar-headline { font-size: 16px; color: #263238; margin: 12px 0 0; }
-    #solar-hourly, #solar-bars { overflow-x: auto; }
-    #solar-hourly svg, #solar-bars svg { min-width: 760px; }
-    #solar-bars .row { cursor: pointer; }
-    #solar-bars .row:focus-visible { outline: none; }
-    #solar-bars .row:focus-visible .row-bg { stroke: #263238; stroke-width: 2; }
-    .solar-key { display: inline-block; width: 14px; height: 4px; margin: 0 6px 0 12px; vertical-align: middle; }
+    .solar-sub { margin: 28px 0 6px; font-size: 19px; }
+    .solar-area { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    #solar-map svg .area { cursor: pointer; }
+    #solar-map svg .area:focus-visible { outline: none; }
+    #solar-map svg .area:focus-visible circle { stroke: #1685b0; stroke-width: 3; }
+    #area-detail h4 { margin: 4px 0 2px; font-size: 20px; }
+    #area-detail .big { font-size: 30px; font-weight: 700; color: #159b83; margin: 10px 0 0; }
+    #area-detail dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 14px 0 0; }
+    #area-detail dt { color: #667085; }
+    #area-detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 14px 0 4px; }
+    .tile { border: 1px solid #e2e7ed; border-radius: 12px; padding: 12px 14px; }
+    .tile .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tile .l { font-size: 13px; color: #667085; }
+    .tile.money .v { color: #159b83; }
+    #solar-months, #solar-bars { overflow-x: auto; }
+    #solar-months svg, #solar-bars svg { min-width: 640px; }
+    #solar-bars .row { cursor: default; }
 
     @media (max-width: 860px) {
       .app-layout { grid-template-columns: 1fr; }
+      .solar-area { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 700px) {
@@ -352,31 +365,60 @@
     </div>
   </section>
 
-  <!-- 4. Can solar cover the peak? (solar/output) -->
+  <!-- 4. What would rooftop solar have saved? (solar/output) -->
   <section class="peak-panel" aria-labelledby="solar-heading">
     <span class="step">4 · Solar what-if</span>
-    <h2 id="solar-heading">Can rooftop solar cover the peak?</h2>
+    <h2 id="solar-heading">What would rooftop solar have saved?</h2>
     <p class="note">
-      Modelled rooftop solar (PVGIS for Edinburgh, calibrated to Sheffield Solar PV_Live by month) set against each
-      home-day’s measured use, hour by hour. No IDEAL home had panels, so every number here is a scenario, not a saving.
-      <strong>Select a routine</strong> to see its average day.
+      Modelled rooftop solar for each IDEAL area (PVGIS, calibrated by month to Sheffield Solar PV_Live), set hour by hour
+      against each home’s measured use. <strong>Saved</strong> means units (kWh) the home would not have bought from the grid:
+      solar used straight away, plus battery output. Money is those units at the home’s own tariff.
+      Panel cost and export payments are not counted. No IDEAL home had panels, so every number is a scenario.
     </p>
     <div class="solar-controls" id="solar-controls"></div>
-    <p id="solar-headline"></p>
-    <div class="chart-label">
-      Average Wh per home-day, by hour ·
-      <span class="solar-key" style="background:#263238"></span>use
-      <span class="solar-key" style="background:#f2c94c;height:10px"></span>solar
-      <span class="solar-key" style="background:#d0473d"></span>still bought from the grid
-      <span class="peak-key" style="margin-left:12px"></span>5–8 pm
+
+    <h3 class="solar-sub">By area</h3>
+    <p class="note" style="margin-top:0">
+      IDEAL records only each home’s area, not its address, so each area uses the solar model at its town.
+      Sunshine changes little inside an area. Roofs (size, direction, shade) change much more, so those are the controls above.
+      <strong>Select an area</strong> to list its homes below.
+    </p>
+    <div class="solar-area">
+      <div id="solar-map"></div>
+      <div id="area-detail"></div>
     </div>
-    <div id="solar-hourly"></div>
-    <div class="chart-label">Share covered by solar (and battery) · light bar: all-day use · dark bar: 5–8 pm use</div>
+
+    <h3 class="solar-sub">One home</h3>
+    <div class="home-bar" style="margin-top:6px">
+      <label for="solar-home" class="note" style="font-weight:600;color:#263238">Home</label>
+      <select id="solar-home"></select>
+      <span class="note" id="solar-home-facts"></span>
+    </div>
+    <div class="tiles" id="solar-tiles"></div>
+    <div class="chart-label">
+      A typical month for this home ·
+      <span class="sw" style="background:#f2c94c;display:inline-block"></span>solar generated
+      <span class="sw" style="background:#159b83;display:inline-block"></span>saved (used at home)
+      <span class="sw" style="background:#263238;display:inline-block;height:3px"></span>home’s use
+    </div>
+    <div id="solar-months"></div>
+    <p class="note" id="solar-home-note"></p>
+
+    <h3 class="solar-sub">Does solar reach the evening peak?</h3>
+    <p class="note" style="margin-top:0">
+      All homes pooled, by routine. Light bar: share of all-day use that solar covers. Dark bar: share of 5–8 pm use.
+    </p>
+    <div class="solar-controls" id="solar-season"></div>
     <div id="solar-bars"></div>
+
     <p class="note">
-      The battery charges only from solar surplus, loses 10% on the way in, starts each day empty and has no power limit.
-      Hourly data overstates how much solar a home uses directly, because use within an hour is not flat.
-      Results describe the retained home-days of these Scottish homes only.
+      Areas are placed at IDEAL’s weather-centre towns: Edinburgh, Livingston (West Lothian), Penicuik (Midlothian),
+      North Berwick (East Lothian) and Kirkcaldy (Fife). Panels tilt 35° with 14% system losses.
+      The battery charges only from solar surplus, loses 10% on the way in, starts each day empty and has no power limit,
+      so a 10 kWh battery adds almost nothing over 5 kWh.
+      Per-year values scale each season’s average day to the full season, so they need data in all four seasons.
+      Homes without a usable tariff use the median price (13.45p per kWh).
+      Hourly data overstates how much solar a home uses straight away, by 12–16% in a check on three homes with 1-second data.
     </p>
   </section>
 
@@ -387,7 +429,10 @@
     const SUMMARY = "../data/cluster_peak_summary.csv";
     const APPLIANCES = "../../../viz2/data/";
     const SOLAR_SUMMARY = "../../../solar/output/summary.csv";
-    const SOLAR_HOURLY = "../../../solar/output/hourly_mean.csv";
+    const SOLAR_HOMES = "../../../solar/output/home_year.csv";
+    const SOLAR_MONTHS = "../../../solar/output/home_month.csv";
+    const SOLAR_AREAS = "../../../solar/output/area_summary.csv";
+    const LAND = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-10m.json";
 
     // These names describe this particular k = 5 clustering (same as viz1.html).
     const routines = {
@@ -438,7 +483,7 @@
 
       startSolar().catch(error => {
         console.error(error);
-        d3.select("#solar-headline").text(`Could not load the solar data: ${error.message}`);
+        d3.select("#area-detail").text(`Could not load the solar data: ${error.message}`);
       });
       await startAppliances();
     }
@@ -975,89 +1020,261 @@
       await loadHome(first);
     }
 
-    // ---------- 4. Can solar cover the peak? (solar/summarize.py output) ----------
+    // ---------- 4. What would rooftop solar have saved? (solar/summarize.py output) ----------
     // routine names in solar/simulate.py -> cluster id
     const SOLAR_ROUTINE = { "Mid-morning": 0, "Late-evening": 1, "Steady / daytime": 2, "Early-evening": 3, "Sharp morning": 4 };
-    const solar = { summary: [], hourly: [], season: "winter", kwp: 3, direction: "south", battery: 0, routine: "All" };
+    const AREAS = {
+      Edinburgh: { name: "Edinburgh", town: "Edinburgh", at: [-3.19, 55.95] },
+      WestLothian: { name: "West Lothian", town: "Livingston", at: [-3.52, 55.90] },
+      Midlothian: { name: "Midlothian", town: "Penicuik", at: [-3.22, 55.83], right: true },
+      EastLothian: { name: "East Lothian", town: "North Berwick", at: [-2.72, 56.06] },
+      Fife: { name: "Fife", town: "Kirkcaldy", at: [-3.16, 56.11] }
+    };
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const MONTH_DAYS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const solar = { kwp: 3, direction: "south", battery: 0, season: "winter", area: null, home: 65,
+      summary: [], homes: [], months: [], areas: [], land: null };
+    const kwh = d3.format(",.0f"), pounds = v => `£${d3.format(",.0f")(v)}`, pct = d3.format(".0%");
+    const scenarioOf = d => d.direction === solar.direction && d.kwp === solar.kwp && d.battery_kwh === solar.battery;
 
     async function startSolar() {
-      const [summary, hourly] = await Promise.all([d3.csv(SOLAR_SUMMARY, d3.autoType), d3.csv(SOLAR_HOURLY, d3.autoType)]);
+      const [summary, homes, months, areas] = await Promise.all([
+        d3.csv(SOLAR_SUMMARY, d3.autoType), d3.csv(SOLAR_HOMES, d3.autoType),
+        d3.csv(SOLAR_MONTHS, d3.autoType), d3.csv(SOLAR_AREAS, d3.autoType)
+      ]);
       solar.summary = summary.filter(d => String(d.calibrated) === "True");
-      solar.hourly = hourly.filter(d => String(d.calibrated) === "True");
+      solar.homes = homes.map(d => ({ ...d, full_year: String(d.full_year) === "True" }));
+      solar.months = d3.group(months, d => `${d.direction}|${d.kwp}|${d.battery_kwh}|${d.homeid}`);
+      solar.areas = areas;
+      try {
+        const world = await d3.json(LAND);
+        solar.land = topojson.feature(world, world.objects.land);
+      } catch (error) {
+        console.warn("No coastline, the map shows points only", error);
+      }
 
-      const groups = [
-        { key: "season", label: "Season", options: ["winter", "spring", "summer", "autumn"], text: v => v[0].toUpperCase() + v.slice(1) },
+      buttonGroup("#solar-controls", [
         { key: "kwp", label: "Panels", options: [2, 3, 4], text: v => `${v} kWp` },
         { key: "direction", label: "Facing", options: ["south", "east", "west"], text: v => v[0].toUpperCase() + v.slice(1) },
-        { key: "battery", label: "Battery", options: [0, 5, 10], text: v => v ? `${v} kWh` : "none" }
-      ];
-      const controls = d3.select("#solar-controls");
-      groups.forEach(g => {
-        const div = controls.append("div").attr("class", "group");
-        div.append("span").attr("class", "note").style("font-weight", 600).style("color", "#263238").text(g.label);
-        div.selectAll("button").data(g.options).join("button").attr("type", "button").text(g.text)
-          .on("click", (event, v) => { solar[g.key] = v; drawSolar(); });
+        { key: "battery", label: "Battery", options: [0, 5], text: v => v ? `${v} kWh` : "none" }
+      ]);
+      buttonGroup("#solar-season", [
+        { key: "season", label: "Season", options: ["winter", "spring", "summer", "autumn", "all"],
+          text: v => v === "all" ? "Whole year" : v[0].toUpperCase() + v.slice(1) }
+      ]);
+      document.getElementById("solar-home").addEventListener("change", event => {
+        solar.home = +event.target.value;
+        drawHome();
       });
       drawSolar();
     }
 
-    function solarRows(rows) {
-      return rows.filter(d => d.direction === solar.direction && d.kwp === solar.kwp && d.battery_kwh === solar.battery);
+    function buttonGroup(target, groups) {
+      groups.forEach(g => {
+        const div = d3.select(target).append("div").attr("class", "group");
+        div.append("span").attr("class", "note").style("font-weight", 600).style("color", "#263238").text(g.label);
+        div.selectAll("button").data(g.options).join("button").attr("type", "button").attr("data-key", g.key).text(g.text)
+          .on("click", (event, v) => { solar[g.key] = v; drawSolar(); });
+      });
     }
 
+    function drawSolar() {
+      d3.selectAll(".solar-controls button").attr("aria-pressed", function (v) { return v === solar[this.dataset.key]; });
+      drawMap();
+      drawAreaDetail();
+      fillHomeList();
+      drawHome();
+      drawRoutineBars();
+    }
+
+    // ---- 4a. map of the five areas ----
+    function drawMap() {
+      const rows = solar.areas.filter(scenarioOf);
+      const width = 620, height = 430;
+      const box = { type: "MultiPoint", coordinates: [[-3.75, 55.74], [-2.55, 56.22]] };
+      const projection = d3.geoMercator().fitExtent([[10, 10], [width - 10, height - 10]], box);
+      const [lo, hi] = d3.extent(rows, d => d.kwh_per_kwp_year);
+      const color = d3.scaleSequential(d3.interpolateYlOrBr).domain([lo - (hi - lo) * 0.6, hi]);
+      const radius = d3.scaleSqrt().domain([0, 186]).range([8, 38]);
+
+      const root = d3.select("#solar-map");
+      root.selectAll("*").remove();
+      const svg = root.append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img")
+        .attr("aria-label", "Map of the five IDEAL areas, sized by number of homes and coloured by solar output");
+      svg.append("rect").attr("width", width).attr("height", height).attr("rx", 12).attr("fill", "#f3f6f9")
+        .on("click", () => { solar.area = null; drawSolar(); });
+      if (solar.land) {
+        svg.append("path").datum(solar.land).attr("d", d3.geoPath(projection)).attr("fill", "none")
+          .attr("stroke", "#9fb3c2").attr("stroke-width", 0.8).attr("pointer-events", "none");
+      }
+      svg.append("text").attr("x", 22).attr("y", 30).attr("font-size", 12).attr("fill", "#667085")
+        .text(`Colour: kWh per kWp per year, ${solar.direction}-facing (darker = more sun) · size: IDEAL homes`);
+
+      const sorted = rows.slice().sort((a, b) => b.homes - a.homes);
+      sorted.forEach(d => {
+        const meta = AREAS[d.area];
+        const [x, y] = projection(meta.at);
+        const select = () => { solar.area = solar.area === d.area ? null : d.area; drawSolar(); };
+        const g = svg.append("g").attr("class", "area").attr("transform", `translate(${x}, ${y})`)
+          .attr("tabindex", 0).attr("role", "button").attr("aria-label", `Select ${meta.name}`)
+          .on("click", select)
+          .on("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
+        const on = solar.area === d.area;
+        g.append("circle").attr("r", radius(d.homes)).attr("fill", color(d.kwh_per_kwp_year))
+          .attr("fill-opacity", solar.area && !on ? 0.45 : 0.92)
+          .attr("stroke", on ? "#263238" : "white").attr("stroke-width", on ? 3 : 1.5);
+        const r = radius(d.homes);
+        const lx = meta.right ? r + 8 : 0, anchor = meta.right ? "start" : "middle";
+        g.append("text").attr("text-anchor", anchor).attr("font-size", 13).attr("font-weight", 600)
+          .attr("x", lx).attr("y", meta.right ? -2 : -r - 10)
+          .attr("paint-order", "stroke").attr("stroke", "#f3f6f9").attr("stroke-width", 4).text(meta.name);
+        g.append("text").attr("text-anchor", anchor).attr("font-size", 12).attr("x", lx).attr("y", meta.right ? 14 : r + 16)
+          .attr("fill", "#263238").attr("paint-order", "stroke").attr("stroke", "#f3f6f9").attr("stroke-width", 4)
+          .text(`${kwh(d.kwh_per_kwp_year)} kWh/kWp · ` +
+            (d.typical_saved_pounds_year == null ? "partial year" : `${pounds(d.typical_saved_pounds_year)}/yr`));
+        g.append("title").text(`${meta.name} (${meta.town}): ${kwh(d.kwh_per_kwp_year)} kWh per kWp per year\n` +
+          `${d.homes} homes · typical home saves ` +
+          (d.typical_saved_pounds_year == null ? "n/a (no autumn data)" : `${pounds(d.typical_saved_pounds_year)} a year`));
+      });
+    }
+
+    function drawAreaDetail() {
+      const rows = solar.areas.filter(scenarioOf);
+      const panel = d3.select("#area-detail");
+      panel.selectAll("*").remove();
+      const list = solar.area ? rows.filter(d => d.area === solar.area) : rows;
+      const homes = d3.sum(list, d => d.homes), flats = d3.sum(list, d => d.flats);
+      const yearly = list.filter(d => d.typical_saved_pounds_year != null);
+      const allHomes = d3.sum(yearly, d => d.all_homes_saved_pounds_year);
+
+      if (solar.area) {
+        const d = list[0], meta = AREAS[d.area];
+        panel.append("span").attr("class", "step").text("Area");
+        panel.append("h4").text(meta.name);
+        panel.append("div").attr("class", "note").text(`Solar modelled at ${meta.town}`);
+        if (d.typical_saved_pounds_year == null) {
+          panel.append("p").attr("class", "big").style("color", "#667085").text("No yearly value");
+          panel.append("div").attr("class", "note")
+            .text("Fife’s homes joined the study in December 2017, so it has no autumn days. Pick a home below to see its totals.");
+        } else {
+          panel.append("p").attr("class", "big").text(`${pounds(d.typical_saved_pounds_year)} a year`);
+          panel.append("div").attr("class", "note").text("saved by a typical home in this area");
+        }
+        const dl = panel.append("dl");
+        [["Solar per kWp", `${kwh(d.kwh_per_kwp_year)} kWh a year`],
+         ["Typical home generates", d.typical_pv_kwh_year == null ? "–" : `${kwh(d.typical_pv_kwh_year)} kWh a year`],
+         ["…and uses itself", d.typical_saved_kwh_year == null ? "–" : `${kwh(d.typical_saved_kwh_year)} kWh a year`],
+         ["Typical home’s use", d.typical_load_kwh_year == null ? "–" : `${kwh(d.typical_load_kwh_year)} kWh a year`],
+         ["IDEAL homes here", `${d.homes} (${d.flats} flats)`],
+         [`All ${d.homes} homes together`, d.all_homes_saved_pounds_year == null ? "–" : `${pounds(d.all_homes_saved_pounds_year)} a year`]]
+          .forEach(([k, v]) => { dl.append("dt").text(k); dl.append("dd").text(v); });
+      } else {
+        panel.append("span").attr("class", "step").text("All five areas");
+        panel.append("h4").text(`${homes} IDEAL homes`);
+        panel.append("p").attr("class", "big").text(`${pounds(allHomes)} a year`);
+        panel.append("div").attr("class", "note").text(`saved by the homes of the ${yearly.length} areas with a full year of data, if every one had these panels`);
+        const dl = panel.append("dl");
+        rows.slice().sort((a, b) => b.kwh_per_kwp_year - a.kwh_per_kwp_year).forEach(d => {
+          dl.append("dt").text(`${AREAS[d.area].name} · ${kwh(d.kwh_per_kwp_year)} kWh/kWp`);
+          dl.append("dd").text(d.typical_saved_pounds_year == null ? "partial" : `${pounds(d.typical_saved_pounds_year)} per home`);
+        });
+        panel.append("p").attr("class", "note").text(`${flats} of the ${homes} homes are flats. A flat would need a shared roof.`);
+      }
+    }
+
+    // ---- 4b. one home ----
+    function fillHomeList() {
+      const homes = solar.homes.filter(d => scenarioOf(d) && (!solar.area || d.area === solar.area))
+        .sort((a, b) => d3.ascending(a.area, b.area) || d3.ascending(a.homeid, b.homeid));
+      if (!homes.some(d => d.homeid === solar.home)) solar.home = homes[0].homeid;
+      const pick = d3.select("#solar-home");
+      pick.selectAll("option").data(homes, d => d.homeid).join("option")
+        .attr("value", d => d.homeid)
+        .text(d => `Home ${d.homeid} · ${AREAS[d.area].name} · ${d.hometype === "flat" ? "flat" : "house"}, ` +
+          `${d.residents} res.${d.full_year ? "" : " · part year"}`);
+      pick.property("value", solar.home);
+    }
+
+    function drawHome() {
+      const h = solar.homes.find(d => scenarioOf(d) && d.homeid === solar.home);
+      if (!h) return;
+      const year = h.full_year;
+      const days = `${h.home_days} days of data`;
+      d3.select("#solar-home-facts").text(
+        `${h.hometype === "flat" ? "Flat: panels would need a shared roof" : "House or bungalow"} · ${days} · ` +
+        `${d3.format(".2f")(h.price_pence)}p per kWh ${h.price_source === "tariff" ? "(its own tariff)" : "(median price, no usable tariff)"}`);
+
+      const per = year ? "a year" : `over its ${h.home_days} days`;
+      const v = key => year ? h[`${key}_year`] : h[`${key}_days`];
+      const tiles = [
+        { l: `money saved ${per}`, v: pounds(year ? h.saved_pounds_year : h.saved_pounds_days), money: true },
+        { l: `kWh saved ${per}`, v: kwh(v("saved_kwh")) },
+        { l: "of its electricity bill (units)", v: pct(h.bill_share_saved) },
+        { l: `kWh generated ${per}`, v: kwh(v("pv_kwh")) },
+        { l: `kWh exported ${per} (not paid)`, v: kwh(v("export_kwh")) }
+      ];
+      d3.select("#solar-tiles").selectAll(".tile").data(tiles).join(enter => {
+        const t = enter.append("div").attr("class", "tile");
+        t.append("div").attr("class", "v");
+        t.append("div").attr("class", "l");
+        return t;
+      }).classed("money", d => d.money)
+        .call(t => t.select(".v").text(d => d.v))
+        .call(t => t.select(".l").text(d => d.l));
+
+      d3.select("#solar-home-note").text(year
+        ? "Per-year values: each season’s average day for this home, scaled to the full season."
+        : `This home has no data in ${4 - h.seasons} season(s), so the tiles show totals over its own days, not a year. Months without data are empty below.`);
+
+      const rows = solar.months.get(`${solar.direction}|${solar.kwp}|${solar.battery}|${h.homeid}`) || [];
+      const byMonth = new Map(rows.map(r => [r.month, r]));
+      const data = MONTHS.map((name, i) => {
+        const r = byMonth.get(i + 1);
+        return r ? { name, has: true, days: r.days, pv: r.pv_kwh_per_day * MONTH_DAYS[i],
+          saved: r.saved_kwh_per_day * MONTH_DAYS[i], load: r.load_kwh_per_day * MONTH_DAYS[i] } : { name, has: false };
+      });
+      const width = 1040, height = 280, m = { top: 18, right: 16, bottom: 32, left: 56 };
+      const x = d3.scaleBand().domain(MONTHS).range([m.left, width - m.right]).padding(0.22);
+      const inner = d3.scaleBand().domain(["pv", "saved"]).range([0, x.bandwidth()]).padding(0.08);
+      const ymax = d3.max(data, d => d.has ? Math.max(d.pv, d.load) : 0) || 1;
+      const y = d3.scaleLinear().domain([0, ymax * 1.08]).nice().range([height - m.bottom, m.top]);
+
+      const root = d3.select("#solar-months");
+      root.selectAll("*").remove();
+      const svg = root.append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img")
+        .attr("aria-label", `Home ${h.homeid}: solar generated and saved in a typical month`);
+      svg.append("g").attr("class", "axis grid").attr("transform", `translate(${m.left}, 0)`)
+        .call(d3.axisLeft(y).ticks(5).tickSize(-(width - m.left - m.right)).tickFormat(""));
+      svg.append("g").attr("class", "axis").attr("transform", `translate(${m.left}, 0)`).call(d3.axisLeft(y).ticks(5));
+      svg.append("text").attr("x", m.left).attr("y", 11).attr("font-size", 11).attr("fill", "#667085").text("kWh in the month");
+      svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${height - m.bottom})`)
+        .call(d3.axisBottom(x).tickSizeOuter(0));
+      data.forEach(d => {
+        const g = svg.append("g").attr("transform", `translate(${x(d.name)}, 0)`);
+        if (!d.has) {
+          g.append("text").attr("x", x.bandwidth() / 2).attr("y", height - m.bottom - 8).attr("text-anchor", "middle")
+            .attr("font-size", 11).attr("fill", "#a8b5bf").text("no data");
+          return;
+        }
+        g.append("rect").attr("x", inner("pv")).attr("width", inner.bandwidth()).attr("y", y(d.pv))
+          .attr("height", y(0) - y(d.pv)).attr("rx", 3).attr("fill", "#f2c94c");
+        g.append("rect").attr("x", inner("saved")).attr("width", inner.bandwidth()).attr("y", y(d.saved))
+          .attr("height", y(0) - y(d.saved)).attr("rx", 3).attr("fill", "#159b83");
+        g.append("line").attr("x1", 0).attr("x2", x.bandwidth()).attr("y1", y(d.load)).attr("y2", y(d.load))
+          .attr("stroke", "#263238").attr("stroke-width", 2.5);
+        g.append("rect").attr("width", x.bandwidth()).attr("y", m.top).attr("height", y(0) - m.top).attr("fill", "transparent")
+          .append("title").text(`${d.name} (average of ${d.days} days)\nGenerated: ${kwh(d.pv)} kWh\n` +
+            `Saved: ${kwh(d.saved)} kWh = ${pounds(d.saved * h.price_pence / 100)}\nHome’s use: ${kwh(d.load)} kWh`);
+      });
+    }
+
+    // ---- 4c. routines and the evening peak ----
     const solarColor = name => name === "All" ? "#263238" : routines[SOLAR_ROUTINE[name]].color;
     const solarName = name => name === "All" ? "All home-days" : routines[SOLAR_ROUTINE[name]].name;
 
-    function drawSolar() {
-      const groups = { season: solar.season, kwp: solar.kwp, direction: solar.direction, battery: solar.battery };
-      d3.selectAll("#solar-controls .group").each(function (_, i) {
-        const key = Object.keys(groups)[i];
-        d3.select(this).selectAll("button").attr("aria-pressed", v => v === groups[key]);
-      });
-
+    function drawRoutineBars() {
       const percent = d3.format(".1%");
-      const rows = solarRows(solar.summary).filter(d => d.season === solar.season);
-      const all = rows.find(d => d.routine === "All");
-      d3.select("#solar-headline").html(
-        `${solar.season[0].toUpperCase() + solar.season.slice(1)}, ${solar.kwp} kWp facing ${solar.direction}, ` +
-        `${solar.battery ? `${solar.battery} kWh battery` : "no battery"}: solar covers <strong>${percent(all.solar_share_of_use)}</strong> ` +
-        `of all use and <strong>${percent(all.solar_share_of_peak)}</strong> of 5–8 pm use, across ${d3.format(",")(all.home_days)} home-days.`);
-
-      // hourly chart for the selected routine
-      const hours = solarRows(solar.hourly).filter(d => d.season === solar.season && d.routine === solar.routine)
-        .sort((a, b) => a.hour - b.hour);
-      const width = 1080, height = 300, m = { top: 20, right: 20, bottom: 35, left: 60 };
-      const x = d3.scaleLinear().domain([0, 24]).range([m.left, width - m.right]);
-      const ymax = d3.max(solarRows(solar.hourly).filter(d => d.season === solar.season), d => Math.max(d.load_wh, d.pv_wh));
-      const y = d3.scaleLinear().domain([0, ymax * 1.05]).nice().range([height - m.bottom, m.top]);
-      const step = (key) => d3.line().curve(d3.curveStepAfter).x(d => x(d.hour)).y(d => y(d[key]));
-      const stepped = hours.concat([{ ...hours[23], hour: 24 }]);
-
-      d3.select("#solar-hourly").selectAll("*").remove();
-      const svg = d3.select("#solar-hourly").append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img")
-        .attr("aria-label", `${solarName(solar.routine)}: average use, solar and grid import by hour`);
-      svg.append("rect").attr("x", x(17)).attr("y", m.top).attr("width", x(20) - x(17))
-        .attr("height", height - m.top - m.bottom).attr("fill", "#ffe8bd");
-      svg.append("g").attr("class", "axis grid").attr("transform", `translate(${m.left}, 0)`)
-        .call(d3.axisLeft(y).ticks(5).tickSize(-(width - m.left - m.right)).tickFormat(""));
-      svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${height - m.bottom})`)
-        .call(d3.axisBottom(x).tickValues(d3.range(0, 25, 3)).tickFormat(h => `${h}:00`).tickSizeOuter(0));
-      svg.append("g").attr("class", "axis").attr("transform", `translate(${m.left}, 0)`).call(d3.axisLeft(y).ticks(5));
-      svg.append("path").datum(stepped)
-        .attr("d", d3.area().curve(d3.curveStepAfter).x(d => x(d.hour)).y0(y(0)).y1(d => y(d.pv_wh)))
-        .attr("fill", "#f2c94c").attr("opacity", 0.55);
-      svg.append("path").datum(stepped).attr("d", step("load_wh")).attr("fill", "none").attr("stroke", solarColor(solar.routine)).attr("stroke-width", 3);
-      svg.append("path").datum(stepped).attr("d", step("grid_wh")).attr("fill", "none").attr("stroke", "#d0473d")
-        .attr("stroke-width", 2).attr("stroke-dasharray", "5 3");
-      svg.append("text").attr("x", m.left).attr("y", 12).attr("fill", "#667085").attr("font-size", 12)
-        .text(`${solarName(solar.routine)} · Wh in the hour`);
-      svg.selectAll("rect.hit").data(hours).join("rect").attr("class", "hit")
-        .attr("x", d => x(d.hour)).attr("y", m.top).attr("width", x(1) - x(0)).attr("height", height - m.top - m.bottom)
-        .attr("fill", "transparent")
-        .append("title").text(d => `${d.hour}:00–${d.hour + 1}:00\nUse: ${d3.format(",.0f")(d.load_wh)} Wh\n` +
-          `Solar: ${d3.format(",.0f")(d.pv_wh)} Wh\nFrom the grid: ${d3.format(",.0f")(d.grid_wh)} Wh`);
-
-      // coverage bars per routine
+      const rows = solar.summary.filter(d => scenarioOf(d) && d.season === solar.season);
       const order = ["All", ...Object.keys(SOLAR_ROUTINE)];
       const bars = order.map(name => rows.find(d => d.routine === name));
       const rowHeight = 64, top = 30, bw = 1080;
@@ -1068,13 +1285,9 @@
       bsvg.append("g").attr("class", "axis").attr("transform", `translate(0, ${top - 8})`)
         .call(d3.axisTop(bx).ticks(5, ".0%").tickSize(0));
       bars.forEach((d, i) => {
-        const select = () => { solar.routine = d.routine; drawSolar(); };
-        const row = bsvg.append("g").attr("class", "row").attr("transform", `translate(0, ${top + i * rowHeight})`)
-          .attr("tabindex", 0).attr("role", "button").attr("aria-label", `Show the average day for ${solarName(d.routine)}`)
-          .on("click", select)
-          .on("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
-        row.append("rect").attr("class", "row-bg").attr("x", 0).attr("y", 2).attr("width", bw).attr("height", rowHeight - 6)
-          .attr("rx", 12).attr("fill", d.routine === solar.routine ? "#eef3f6" : "white");
+        const row = bsvg.append("g").attr("class", "row").attr("transform", `translate(0, ${top + i * rowHeight})`);
+        row.append("rect").attr("x", 0).attr("y", 2).attr("width", bw).attr("height", rowHeight - 6).attr("rx", 12)
+          .attr("fill", i === 0 ? "#eef3f6" : "white");
         row.append("rect").attr("x", 16).attr("y", 24).attr("width", 14).attr("height", 14).attr("rx", 4).attr("fill", solarColor(d.routine));
         row.append("text").attr("x", 44).attr("y", 36).attr("font-size", 16).attr("font-weight", 600).text(solarName(d.routine));
         [{ v: d.solar_share_of_use, y: 12, opacity: 0.45, label: "all-day use" },
