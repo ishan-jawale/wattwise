@@ -21,3 +21,7 @@ clustering/output/report.html
 # built by build_site.py, deployed to Vercel
 site/
 .vercel/
+
+# solar: rebuilt by solar/simulate.py, and raw mains for solar/averaging_error.py
+solar/output/days.parquet
+solar/data/mains/
