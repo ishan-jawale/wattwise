@@ -3,7 +3,8 @@
     python solar/simulate.py
 
 Load: hourly Wh = p00..p23 x daily_wh from the team's k = 5 home-days (local time).
-Solar: solar/data/solar_hourly.csv (Edinburgh, kWh per kWp), joined on local date and hour.
+Solar: solar/data/solar_hourly.parquet (kWh per kWp for each IDEAL area), joined on the
+home's area (metadata/home.csv location) and local date and hour.
 
 Scenarios: panel size 2, 3, 4 kWp x direction south, east, west x battery 0, 5, 10 kWh
 x PVGIS raw or calibrated to PV_Live = 54 runs.
@@ -51,25 +52,29 @@ def simulate_day(load, pv, battery_kwh):
 
 if __name__ == "__main__":
     days = pd.read_csv("wattwise/clustering/data/homeday_profiles_clustered.csv")
+    homes = pd.read_csv("data/ideal/metadata/home.csv", usecols=["homeid", "location"])
+    days = days.merge(homes.rename(columns={"location": "area"}), on="homeid", how="left")
+    assert days["area"].notna().all()
     shares = days[[f"p{h:02d}" for h in range(24)]].to_numpy()
     load = shares * days["daily_wh"].to_numpy()[:, None]
 
-    solar = pd.read_csv("solar/data/solar_hourly.csv")
+    solar = pd.read_parquet("solar/data/solar_hourly.parquet")
     solar = solar[solar["date"].isin(days["date"].unique())]
     # retained days exclude clock-change days, so every date has exactly 24 local hours
-    assert (solar.groupby("date").size() == 24).all()
-    assert not solar.duplicated(["date", "hour"]).any()
+    assert (solar.groupby(["area", "date"]).size() == 24).all()
+    assert not solar.duplicated(["area", "date", "hour"]).any()
 
     month = pd.to_datetime(days["date"]).dt.month
     days["season"] = month.map(SEASONS)
     days["routine"] = days["cluster"].map(ROUTINES)
-    keys = days[["homeid", "date", "cluster", "routine", "season"]]
+    keys = days[["homeid", "area", "date", "cluster", "routine", "season"]]
 
     day_rows = []
     hour_rows = []
     for col in ["south", "east", "west", "south_cal", "east_cal", "west_cal"]:
-        per_kwp = solar.pivot(index="date", columns="hour", values=col)
-        per_kwp = per_kwp.loc[days["date"]].to_numpy() * 1000  # Wh per kWp
+        per_kwp = solar.pivot(index=["area", "date"], columns="hour", values=col)
+        rows = pd.MultiIndex.from_frame(days[["area", "date"]])
+        per_kwp = per_kwp.loc[rows].to_numpy() * 1000  # Wh per kWp
         assert not np.isnan(per_kwp).any()
         direction = col.replace("_cal", "")
         calibrated = col.endswith("_cal")

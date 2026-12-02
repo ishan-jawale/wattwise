@@ -50,7 +50,9 @@ for home in HOMES:
     files[home] = dest
 
 days = pd.read_csv("wattwise/clustering/data/homeday_profiles_clustered.csv", usecols=["homeid", "date"])
-solar = pd.read_csv("solar/data/solar_hourly.csv", usecols=["date", "hour", "south_cal"])
+# homes 62, 68 and 64 are all in Edinburgh
+solar = pd.read_parquet("solar/data/solar_hourly.parquet", columns=["area", "date", "hour", "south_cal"])
+solar = solar[solar["area"] == "Edinburgh"]
 solar["pv_w"] = solar["south_cal"] * 3 * 1000  # kWh in one hour for 3 kWp = mean W
 
 rows = []
