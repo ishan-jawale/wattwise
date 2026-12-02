@@ -6,7 +6,8 @@
   <title>wattwise</title>
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!--
     wattwise: one page, three linked views, in the style of viz1.html.
@@ -240,9 +241,20 @@
     .solar-controls button[aria-pressed="true"] { background: #263238; color: white; border-color: #263238; }
     .solar-sub { margin: 28px 0 6px; font-size: 19px; }
     .solar-area { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-    #solar-map svg .area { cursor: pointer; }
-    #solar-map svg .area:focus-visible { outline: none; }
-    #solar-map svg .area:focus-visible circle { stroke: #1685b0; stroke-width: 3; }
+    #solar-map { height: 440px; border-radius: 12px; border: 1px solid #e2e7ed; z-index: 0; }
+    #solar-map svg { width: auto; }  /* undo the page-wide svg { width: 100% } inside Leaflet */
+    .leaflet-tooltip.area-label { font: 12px system-ui, sans-serif; color: #263238; padding: 4px 8px;
+      border-radius: 8px; border-color: #d5dde4; box-shadow: 0 2px 8px rgba(38, 50, 56, .12); }
+    .leaflet-tooltip.area-label b { font-size: 13px; }
+    #area-detail dl button { font: inherit; font-size: 14px; border: 0; padding: 0; background: none; color: #1685b0;
+      cursor: pointer; text-align: left; }
+    #area-detail dl button:hover { text-decoration: underline; }
+    .map-key { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: #667085; margin: 0 0 6px; }
+    .map-key .ramp { width: 120px; }
+    #solar-homes-plot { overflow-x: auto; }
+    #solar-homes-plot svg { min-width: 640px; }
+    #solar-homes-plot circle { cursor: pointer; }
+    .dot-key { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: middle; margin: 0 4px 0 10px; }
     #area-detail h4 { margin: 4px 0 2px; font-size: 20px; }
     #area-detail .big { font-size: 30px; font-weight: 700; color: #159b83; margin: 10px 0 0; }
     #area-detail dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 14px 0 0; }
@@ -384,13 +396,26 @@
       <strong>Select an area</strong> to list its homes below.
     </p>
     <div class="solar-area">
-      <div id="solar-map"></div>
+      <div>
+        <div class="map-key" id="map-key"></div>
+        <div id="solar-map" role="region" aria-label="Map of the five IDEAL areas"></div>
+      </div>
       <div id="area-detail"></div>
     </div>
 
     <h3 class="solar-sub">One home</h3>
+    <p class="note" style="margin-top:0">
+      Each dot is one IDEAL home, placed by how much of its electricity use solar would have covered.
+      <strong>Click a dot</strong> to see that home’s savings. Selecting an area on the map fades the other areas.
+    </p>
+    <div class="chart-label">
+      <span class="dot-key" style="background:#3a6ea5;margin-left:0"></span>house or bungalow
+      <span class="dot-key" style="background:#d08a3a"></span>flat
+      <span class="dot-key" style="background:white;border:2px solid #667085"></span>hollow: part year only
+    </div>
+    <div id="solar-homes-plot"></div>
     <div class="home-bar" style="margin-top:6px">
-      <label for="solar-home" class="note" style="font-weight:600;color:#263238">Home</label>
+      <label for="solar-home" class="note" style="font-weight:600;color:#263238">Selected</label>
       <select id="solar-home"></select>
       <span class="note" id="solar-home-facts"></span>
     </div>
@@ -406,7 +431,9 @@
 
     <h3 class="solar-sub">Does solar reach the evening peak?</h3>
     <p class="note" style="margin-top:0">
-      All homes pooled, by routine. Light bar: share of all-day use that solar covers. Dark bar: share of 5–8 pm use.
+      This links solar back to the daily routines in section 1. For all home-days of each routine, the light bar is the share
+      of the whole day’s use that solar covers, and the dark bar is the share of the 5–8 pm use.
+      <strong>Pick a season</strong>: in winter the sun sets before 5 pm, so without a battery solar covers none of the evening peak.
     </p>
     <div class="solar-controls" id="solar-season"></div>
     <div id="solar-bars"></div>
@@ -432,7 +459,6 @@
     const SOLAR_HOMES = "../../../solar/output/home_year.csv";
     const SOLAR_MONTHS = "../../../solar/output/home_month.csv";
     const SOLAR_AREAS = "../../../solar/output/area_summary.csv";
-    const LAND = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-10m.json";
 
     // These names describe this particular k = 5 clustering (same as viz1.html).
     const routines = {
@@ -1025,15 +1051,15 @@
     const SOLAR_ROUTINE = { "Mid-morning": 0, "Late-evening": 1, "Steady / daytime": 2, "Early-evening": 3, "Sharp morning": 4 };
     const AREAS = {
       Edinburgh: { name: "Edinburgh", town: "Edinburgh", at: [-3.19, 55.95] },
-      WestLothian: { name: "West Lothian", town: "Livingston", at: [-3.52, 55.90] },
-      Midlothian: { name: "Midlothian", town: "Penicuik", at: [-3.22, 55.83], right: true },
-      EastLothian: { name: "East Lothian", town: "North Berwick", at: [-2.72, 56.06] },
+      WestLothian: { name: "West Lothian", town: "Livingston", at: [-3.52, 55.90], side: "bottom" },
+      Midlothian: { name: "Midlothian", town: "Penicuik", at: [-3.22, 55.83], side: "right" },
+      EastLothian: { name: "East Lothian", town: "North Berwick", at: [-2.72, 56.06], side: "bottom" },
       Fife: { name: "Fife", town: "Kirkcaldy", at: [-3.16, 56.11] }
     };
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const MONTH_DAYS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     const solar = { kwp: 3, direction: "south", battery: 0, season: "winter", area: null, home: 65,
-      summary: [], homes: [], months: [], areas: [], land: null };
+      summary: [], homes: [], months: [], areas: [] };
     const kwh = d3.format(",.0f"), pounds = v => `£${d3.format(",.0f")(v)}`, pct = d3.format(".0%");
     const scenarioOf = d => d.direction === solar.direction && d.kwp === solar.kwp && d.battery_kwh === solar.battery;
 
@@ -1046,13 +1072,6 @@
       solar.homes = homes.map(d => ({ ...d, full_year: String(d.full_year) === "True" }));
       solar.months = d3.group(months, d => `${d.direction}|${d.kwp}|${d.battery_kwh}|${d.homeid}`);
       solar.areas = areas;
-      try {
-        const world = await d3.json(LAND);
-        solar.land = topojson.feature(world, world.objects.land);
-      } catch (error) {
-        console.warn("No coastline, the map shows points only", error);
-      }
-
       buttonGroup("#solar-controls", [
         { key: "kwp", label: "Panels", options: [2, 3, 4], text: v => `${v} kWp` },
         { key: "direction", label: "Facing", options: ["south", "east", "west"], text: v => v[0].toUpperCase() + v.slice(1) },
@@ -1087,54 +1106,49 @@
       drawRoutineBars();
     }
 
-    // ---- 4a. map of the five areas ----
+    // ---- 4a. map of the five areas (Leaflet, CARTO tiles) ----
+    let leafletMap = null, areaLayer = null;
+
     function drawMap() {
       const rows = solar.areas.filter(scenarioOf);
-      const width = 620, height = 430;
-      const box = { type: "MultiPoint", coordinates: [[-3.75, 55.74], [-2.55, 56.22]] };
-      const projection = d3.geoMercator().fitExtent([[10, 10], [width - 10, height - 10]], box);
       const [lo, hi] = d3.extent(rows, d => d.kwh_per_kwp_year);
       const color = d3.scaleSequential(d3.interpolateYlOrBr).domain([lo - (hi - lo) * 0.6, hi]);
-      const radius = d3.scaleSqrt().domain([0, 186]).range([8, 38]);
+      const radius = d3.scaleSqrt().domain([0, 186]).range([9, 34]);
 
-      const root = d3.select("#solar-map");
-      root.selectAll("*").remove();
-      const svg = root.append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img")
-        .attr("aria-label", "Map of the five IDEAL areas, sized by number of homes and coloured by solar output");
-      svg.append("rect").attr("width", width).attr("height", height).attr("rx", 12).attr("fill", "#f3f6f9")
-        .on("click", () => { solar.area = null; drawSolar(); });
-      if (solar.land) {
-        svg.append("path").datum(solar.land).attr("d", d3.geoPath(projection)).attr("fill", "none")
-          .attr("stroke", "#9fb3c2").attr("stroke-width", 0.8).attr("pointer-events", "none");
+      d3.select("#map-key").html(
+        `<span>Colour: kWh per kWp per year, ${solar.direction}-facing</span>` +
+        `<span>${kwh(lo)}</span><span class="ramp" style="background:linear-gradient(90deg, ${color(lo)}, ${color(hi)})"></span>` +
+        `<span>${kwh(hi)}</span><span>· size: IDEAL homes · click a circle</span>`);
+
+      if (!leafletMap) {
+        leafletMap = L.map("solar-map", { scrollWheelZoom: false, zoomSnap: 0.25 })
+          .fitBounds([[55.80, -3.80], [56.15, -2.42]]);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+          maxZoom: 18
+        }).addTo(leafletMap);
+        areaLayer = L.layerGroup().addTo(leafletMap);
+        leafletMap.on("click", () => { if (solar.area) { solar.area = null; drawSolar(); } });
       }
-      svg.append("text").attr("x", 22).attr("y", 30).attr("font-size", 12).attr("fill", "#667085")
-        .text(`Colour: kWh per kWp per year, ${solar.direction}-facing (darker = more sun) · size: IDEAL homes`);
-
-      const sorted = rows.slice().sort((a, b) => b.homes - a.homes);
-      sorted.forEach(d => {
+      areaLayer.clearLayers();
+      rows.slice().sort((a, b) => b.homes - a.homes).forEach(d => {
         const meta = AREAS[d.area];
-        const [x, y] = projection(meta.at);
-        const select = () => { solar.area = solar.area === d.area ? null : d.area; drawSolar(); };
-        const g = svg.append("g").attr("class", "area").attr("transform", `translate(${x}, ${y})`)
-          .attr("tabindex", 0).attr("role", "button").attr("aria-label", `Select ${meta.name}`)
-          .on("click", select)
-          .on("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
         const on = solar.area === d.area;
-        g.append("circle").attr("r", radius(d.homes)).attr("fill", color(d.kwh_per_kwp_year))
-          .attr("fill-opacity", solar.area && !on ? 0.45 : 0.92)
-          .attr("stroke", on ? "#263238" : "white").attr("stroke-width", on ? 3 : 1.5);
-        const r = radius(d.homes);
-        const lx = meta.right ? r + 8 : 0, anchor = meta.right ? "start" : "middle";
-        g.append("text").attr("text-anchor", anchor).attr("font-size", 13).attr("font-weight", 600)
-          .attr("x", lx).attr("y", meta.right ? -2 : -r - 10)
-          .attr("paint-order", "stroke").attr("stroke", "#f3f6f9").attr("stroke-width", 4).text(meta.name);
-        g.append("text").attr("text-anchor", anchor).attr("font-size", 12).attr("x", lx).attr("y", meta.right ? 14 : r + 16)
-          .attr("fill", "#263238").attr("paint-order", "stroke").attr("stroke", "#f3f6f9").attr("stroke-width", 4)
-          .text(`${kwh(d.kwh_per_kwp_year)} kWh/kWp · ` +
-            (d.typical_saved_pounds_year == null ? "partial year" : `${pounds(d.typical_saved_pounds_year)}/yr`));
-        g.append("title").text(`${meta.name} (${meta.town}): ${kwh(d.kwh_per_kwp_year)} kWh per kWp per year\n` +
-          `${d.homes} homes · typical home saves ` +
-          (d.typical_saved_pounds_year == null ? "n/a (no autumn data)" : `${pounds(d.typical_saved_pounds_year)} a year`));
+        const money = d.typical_saved_pounds_year == null ? "partial year" : `${pounds(d.typical_saved_pounds_year)}/yr per home`;
+        L.circleMarker([meta.at[1], meta.at[0]], {
+          radius: radius(d.homes), color: on ? "#263238" : "#ffffff", weight: on ? 3 : 1.5,
+          fillColor: color(d.kwh_per_kwp_year), fillOpacity: solar.area && !on ? 0.4 : 0.9
+        })
+          .bindTooltip(`<b>${meta.name}</b><br>${kwh(d.kwh_per_kwp_year)} kWh/kWp · ${money}`, {
+            permanent: true, direction: meta.side || "top", className: "area-label",
+            offset: { right: [radius(d.homes), 0], bottom: [0, radius(d.homes)] }[meta.side] || [0, -radius(d.homes)]
+          })
+          .on("click", event => {
+            L.DomEvent.stopPropagation(event);
+            solar.area = on ? null : d.area;
+            drawSolar();
+          })
+          .addTo(areaLayer);
       });
     }
 
@@ -1175,7 +1189,9 @@
         panel.append("div").attr("class", "note").text(`saved by the homes of the ${yearly.length} areas with a full year of data, if every one had these panels`);
         const dl = panel.append("dl");
         rows.slice().sort((a, b) => b.kwh_per_kwp_year - a.kwh_per_kwp_year).forEach(d => {
-          dl.append("dt").text(`${AREAS[d.area].name} · ${kwh(d.kwh_per_kwp_year)} kWh/kWp`);
+          dl.append("dt").append("button").attr("type", "button")
+            .text(`${AREAS[d.area].name} · ${kwh(d.kwh_per_kwp_year)} kWh/kWp`)
+            .on("click", () => { solar.area = d.area; drawSolar(); });
           dl.append("dd").text(d.typical_saved_pounds_year == null ? "partial" : `${pounds(d.typical_saved_pounds_year)} per home`);
         });
         panel.append("p").attr("class", "note").text(`${flats} of the ${homes} homes are flats. A flat would need a shared roof.`);
@@ -1195,9 +1211,65 @@
       pick.property("value", solar.home);
     }
 
+    function drawHomePlot() {
+      const homes = solar.homes.filter(scenarioOf);
+      const order = ["Edinburgh", "Midlothian", "WestLothian", "EastLothian", "Fife"];
+      const width = 1040, m = { top: 16, right: 24, bottom: 34, left: 120 };
+      const x = d3.scaleLinear().domain([0, d3.max(homes, d => d.bill_share_saved)]).nice().range([m.left, width - m.right]);
+      // row height grows with the number of homes, so each area's dots can spread without overlapping
+      const rows = order.map(a => ({ area: a, n: homes.filter(d => d.area === a).length }));
+      let top = m.top;
+      rows.forEach(r => { r.h = Math.max(44, r.n * 0.55); r.mid = top + r.h / 2; top += r.h; });
+      const height = top + m.bottom;
+      const mid = new Map(rows.map(r => [r.area, r.mid]));
+      const nodes = homes.map(d => ({ d, x: x(d.bill_share_saved), y: mid.get(d.area) }));
+      d3.forceSimulation(nodes)
+        .force("x", d3.forceX(n => x(n.d.bill_share_saved)).strength(1))
+        .force("y", d3.forceY(n => mid.get(n.d.area)).strength(0.08))
+        .force("collide", d3.forceCollide(5.6))
+        .stop().tick(160);
+      const fill = d => d.hometype === "flat" ? "#d08a3a" : "#3a6ea5";
+
+      const root = d3.select("#solar-homes-plot");
+      root.selectAll("*").remove();
+      const svg = root.append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img")
+        .attr("aria-label", "Every home, by the share of its use that solar covers");
+      svg.append("g").attr("class", "axis grid").attr("transform", `translate(0, ${height - m.bottom})`)
+        .call(d3.axisBottom(x).ticks(8).tickSize(-(height - m.top - m.bottom)).tickFormat(""));
+      svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${height - m.bottom})`)
+        .call(d3.axisBottom(x).ticks(8, ".0%").tickSizeOuter(0));
+      svg.append("text").attr("x", width - m.right).attr("y", height - 2).attr("text-anchor", "end")
+        .attr("font-size", 12).attr("fill", "#667085").text("share of the home’s electricity use covered by solar →");
+      order.forEach(a => {
+        svg.append("text").attr("x", m.left - 14).attr("y", mid.get(a) + 4).attr("text-anchor", "end")
+          .attr("font-size", 13).attr("font-weight", solar.area === a ? 700 : 400)
+          .attr("fill", !solar.area || solar.area === a ? "#263238" : "#a8b5bf").text(AREAS[a].name);
+      });
+      const pick = d => {
+        solar.home = d.homeid;
+        if (solar.area && d.area !== solar.area) { solar.area = d.area; drawSolar(); } else drawHome();
+      };
+      nodes.forEach(n => { n.d.px = n.x; n.d.py = n.y; });
+      svg.append("g").selectAll("circle").data(homes.sort((a, b) => (a.homeid === solar.home) - (b.homeid === solar.home)))
+        .join("circle")
+        .attr("cx", d => d.px)
+        .attr("cy", d => d.py)
+        .attr("r", d => d.homeid === solar.home ? 8 : 5)
+        .attr("fill", d => d.full_year ? fill(d) : "white")
+        .attr("stroke", d => d.homeid === solar.home ? "#263238" : fill(d))
+        .attr("stroke-width", d => d.homeid === solar.home ? 3 : 1.5)
+        .attr("opacity", d => !solar.area || d.area === solar.area || d.homeid === solar.home ? 1 : 0.18)
+        .on("click", (event, d) => pick(d))
+        .append("title").text(d => `Home ${d.homeid} · ${AREAS[d.area].name} · ${d.hometype === "flat" ? "flat" : "house"}\n` +
+          `Solar covers ${pct(d.bill_share_saved)} of its use\n` +
+          (d.full_year ? `Saves ${pounds(d.saved_pounds_year)} a year` : `Saves ${pounds(d.saved_pounds_days)} over ${d.home_days} days (part year)`));
+    }
+
     function drawHome() {
       const h = solar.homes.find(d => scenarioOf(d) && d.homeid === solar.home);
       if (!h) return;
+      d3.select("#solar-home").property("value", solar.home);
+      drawHomePlot();
       const year = h.full_year;
       const days = `${h.home_days} days of data`;
       d3.select("#solar-home-facts").text(
