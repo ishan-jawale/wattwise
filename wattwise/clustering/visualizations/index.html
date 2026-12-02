@@ -12,6 +12,7 @@
       1. Daily routines found      (homeday_profiles_clustered.csv, k = 5)
       2. Who drives the peak?      (cluster_peak_summary.csv)
       3. Inside the evening peak   (appliance data from ../../../viz2/data/, built by viz2/prep_home.py)
+      4. Can solar cover the peak? (../../../solar/output/, built by solar/simulate.py and solar/summarize.py)
     Serve from the project folder:  python3 -m http.server 8767
     then open http://localhost:8767/wattwise/clustering/visualizations/index.html
   -->
@@ -232,6 +233,18 @@
     .tip div { display: flex; justify-content: space-between; gap: 14px; }
     .tip .muted { color: #667085; }
 
+    /* section 4: solar what-if */
+    .solar-controls { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 16px 0 4px; }
+    .solar-controls .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .solar-controls button[aria-pressed="true"] { background: #263238; color: white; border-color: #263238; }
+    #solar-headline { font-size: 16px; color: #263238; margin: 12px 0 0; }
+    #solar-hourly, #solar-bars { overflow-x: auto; }
+    #solar-hourly svg, #solar-bars svg { min-width: 760px; }
+    #solar-bars .row { cursor: pointer; }
+    #solar-bars .row:focus-visible { outline: none; }
+    #solar-bars .row:focus-visible .row-bg { stroke: #263238; stroke-width: 2; }
+    .solar-key { display: inline-block; width: 14px; height: 4px; margin: 0 6px 0 12px; vertical-align: middle; }
+
     @media (max-width: 860px) {
       .app-layout { grid-template-columns: 1fr; }
     }
@@ -339,12 +352,42 @@
     </div>
   </section>
 
+  <!-- 4. Can solar cover the peak? (solar/output) -->
+  <section class="peak-panel" aria-labelledby="solar-heading">
+    <span class="step">4 · Solar what-if</span>
+    <h2 id="solar-heading">Can rooftop solar cover the peak?</h2>
+    <p class="note">
+      Modelled rooftop solar (PVGIS for Edinburgh, calibrated to Sheffield Solar PV_Live by month) set against each
+      home-day’s measured use, hour by hour. No IDEAL home had panels, so every number here is a scenario, not a saving.
+      <strong>Select a routine</strong> to see its average day.
+    </p>
+    <div class="solar-controls" id="solar-controls"></div>
+    <p id="solar-headline"></p>
+    <div class="chart-label">
+      Average Wh per home-day, by hour ·
+      <span class="solar-key" style="background:#263238"></span>use
+      <span class="solar-key" style="background:#f2c94c;height:10px"></span>solar
+      <span class="solar-key" style="background:#d0473d"></span>still bought from the grid
+      <span class="peak-key" style="margin-left:12px"></span>5–8 pm
+    </div>
+    <div id="solar-hourly"></div>
+    <div class="chart-label">Share covered by solar (and battery) · light bar: all-day use · dark bar: 5–8 pm use</div>
+    <div id="solar-bars"></div>
+    <p class="note">
+      The battery charges only from solar surplus, loses 10% on the way in, starts each day empty and has no power limit.
+      Hourly data overstates how much solar a home uses directly, because use within an hour is not flat.
+      Results describe the retained home-days of these Scottish homes only.
+    </p>
+  </section>
+
   <div class="tip" id="tip" hidden></div>
 
   <script>
     const PROFILES = "../data/homeday_profiles_clustered.csv";
     const SUMMARY = "../data/cluster_peak_summary.csv";
     const APPLIANCES = "../../../viz2/data/";
+    const SOLAR_SUMMARY = "../../../solar/output/summary.csv";
+    const SOLAR_HOURLY = "../../../solar/output/hourly_mean.csv";
 
     // These names describe this particular k = 5 clustering (same as viz1.html).
     const routines = {
@@ -393,6 +436,10 @@
         `${state.evening.size} evening peakers`
       );
 
+      startSolar().catch(error => {
+        console.error(error);
+        d3.select("#solar-headline").text(`Could not load the solar data: ${error.message}`);
+      });
       await startAppliances();
     }
 
@@ -926,6 +973,120 @@
         rt = setTimeout(() => { const d = x.domain(); setup(); select(...d); }, 200);
       });
       await loadHome(first);
+    }
+
+    // ---------- 4. Can solar cover the peak? (solar/summarize.py output) ----------
+    // routine names in solar/simulate.py -> cluster id
+    const SOLAR_ROUTINE = { "Mid-morning": 0, "Late-evening": 1, "Steady / daytime": 2, "Early-evening": 3, "Sharp morning": 4 };
+    const solar = { summary: [], hourly: [], season: "winter", kwp: 3, direction: "south", battery: 0, routine: "All" };
+
+    async function startSolar() {
+      const [summary, hourly] = await Promise.all([d3.csv(SOLAR_SUMMARY, d3.autoType), d3.csv(SOLAR_HOURLY, d3.autoType)]);
+      solar.summary = summary.filter(d => String(d.calibrated) === "True");
+      solar.hourly = hourly.filter(d => String(d.calibrated) === "True");
+
+      const groups = [
+        { key: "season", label: "Season", options: ["winter", "spring", "summer", "autumn"], text: v => v[0].toUpperCase() + v.slice(1) },
+        { key: "kwp", label: "Panels", options: [2, 3, 4], text: v => `${v} kWp` },
+        { key: "direction", label: "Facing", options: ["south", "east", "west"], text: v => v[0].toUpperCase() + v.slice(1) },
+        { key: "battery", label: "Battery", options: [0, 5, 10], text: v => v ? `${v} kWh` : "none" }
+      ];
+      const controls = d3.select("#solar-controls");
+      groups.forEach(g => {
+        const div = controls.append("div").attr("class", "group");
+        div.append("span").attr("class", "note").style("font-weight", 600).style("color", "#263238").text(g.label);
+        div.selectAll("button").data(g.options).join("button").attr("type", "button").text(g.text)
+          .on("click", (event, v) => { solar[g.key] = v; drawSolar(); });
+      });
+      drawSolar();
+    }
+
+    function solarRows(rows) {
+      return rows.filter(d => d.direction === solar.direction && d.kwp === solar.kwp && d.battery_kwh === solar.battery);
+    }
+
+    const solarColor = name => name === "All" ? "#263238" : routines[SOLAR_ROUTINE[name]].color;
+    const solarName = name => name === "All" ? "All home-days" : routines[SOLAR_ROUTINE[name]].name;
+
+    function drawSolar() {
+      const groups = { season: solar.season, kwp: solar.kwp, direction: solar.direction, battery: solar.battery };
+      d3.selectAll("#solar-controls .group").each(function (_, i) {
+        const key = Object.keys(groups)[i];
+        d3.select(this).selectAll("button").attr("aria-pressed", v => v === groups[key]);
+      });
+
+      const percent = d3.format(".1%");
+      const rows = solarRows(solar.summary).filter(d => d.season === solar.season);
+      const all = rows.find(d => d.routine === "All");
+      d3.select("#solar-headline").html(
+        `${solar.season[0].toUpperCase() + solar.season.slice(1)}, ${solar.kwp} kWp facing ${solar.direction}, ` +
+        `${solar.battery ? `${solar.battery} kWh battery` : "no battery"}: solar covers <strong>${percent(all.solar_share_of_use)}</strong> ` +
+        `of all use and <strong>${percent(all.solar_share_of_peak)}</strong> of 5–8 pm use, across ${d3.format(",")(all.home_days)} home-days.`);
+
+      // hourly chart for the selected routine
+      const hours = solarRows(solar.hourly).filter(d => d.season === solar.season && d.routine === solar.routine)
+        .sort((a, b) => a.hour - b.hour);
+      const width = 1080, height = 300, m = { top: 20, right: 20, bottom: 35, left: 60 };
+      const x = d3.scaleLinear().domain([0, 24]).range([m.left, width - m.right]);
+      const ymax = d3.max(solarRows(solar.hourly).filter(d => d.season === solar.season), d => Math.max(d.load_wh, d.pv_wh));
+      const y = d3.scaleLinear().domain([0, ymax * 1.05]).nice().range([height - m.bottom, m.top]);
+      const step = (key) => d3.line().curve(d3.curveStepAfter).x(d => x(d.hour)).y(d => y(d[key]));
+      const stepped = hours.concat([{ ...hours[23], hour: 24 }]);
+
+      d3.select("#solar-hourly").selectAll("*").remove();
+      const svg = d3.select("#solar-hourly").append("svg").attr("viewBox", `0 0 ${width} ${height}`).attr("role", "img")
+        .attr("aria-label", `${solarName(solar.routine)}: average use, solar and grid import by hour`);
+      svg.append("rect").attr("x", x(17)).attr("y", m.top).attr("width", x(20) - x(17))
+        .attr("height", height - m.top - m.bottom).attr("fill", "#ffe8bd");
+      svg.append("g").attr("class", "axis grid").attr("transform", `translate(${m.left}, 0)`)
+        .call(d3.axisLeft(y).ticks(5).tickSize(-(width - m.left - m.right)).tickFormat(""));
+      svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${height - m.bottom})`)
+        .call(d3.axisBottom(x).tickValues(d3.range(0, 25, 3)).tickFormat(h => `${h}:00`).tickSizeOuter(0));
+      svg.append("g").attr("class", "axis").attr("transform", `translate(${m.left}, 0)`).call(d3.axisLeft(y).ticks(5));
+      svg.append("path").datum(stepped)
+        .attr("d", d3.area().curve(d3.curveStepAfter).x(d => x(d.hour)).y0(y(0)).y1(d => y(d.pv_wh)))
+        .attr("fill", "#f2c94c").attr("opacity", 0.55);
+      svg.append("path").datum(stepped).attr("d", step("load_wh")).attr("fill", "none").attr("stroke", solarColor(solar.routine)).attr("stroke-width", 3);
+      svg.append("path").datum(stepped).attr("d", step("grid_wh")).attr("fill", "none").attr("stroke", "#d0473d")
+        .attr("stroke-width", 2).attr("stroke-dasharray", "5 3");
+      svg.append("text").attr("x", m.left).attr("y", 12).attr("fill", "#667085").attr("font-size", 12)
+        .text(`${solarName(solar.routine)} · Wh in the hour`);
+      svg.selectAll("rect.hit").data(hours).join("rect").attr("class", "hit")
+        .attr("x", d => x(d.hour)).attr("y", m.top).attr("width", x(1) - x(0)).attr("height", height - m.top - m.bottom)
+        .attr("fill", "transparent")
+        .append("title").text(d => `${d.hour}:00–${d.hour + 1}:00\nUse: ${d3.format(",.0f")(d.load_wh)} Wh\n` +
+          `Solar: ${d3.format(",.0f")(d.pv_wh)} Wh\nFrom the grid: ${d3.format(",.0f")(d.grid_wh)} Wh`);
+
+      // coverage bars per routine
+      const order = ["All", ...Object.keys(SOLAR_ROUTINE)];
+      const bars = order.map(name => rows.find(d => d.routine === name));
+      const rowHeight = 64, top = 30, bw = 1080;
+      const bx = d3.scaleLinear().domain([0, 1]).range([320, 960]);
+      d3.select("#solar-bars").selectAll("*").remove();
+      const bsvg = d3.select("#solar-bars").append("svg").attr("viewBox", `0 0 ${bw} ${top + bars.length * rowHeight}`)
+        .attr("role", "img").attr("aria-label", "Share of all-day and 5–8 pm use covered by solar, per routine");
+      bsvg.append("g").attr("class", "axis").attr("transform", `translate(0, ${top - 8})`)
+        .call(d3.axisTop(bx).ticks(5, ".0%").tickSize(0));
+      bars.forEach((d, i) => {
+        const select = () => { solar.routine = d.routine; drawSolar(); };
+        const row = bsvg.append("g").attr("class", "row").attr("transform", `translate(0, ${top + i * rowHeight})`)
+          .attr("tabindex", 0).attr("role", "button").attr("aria-label", `Show the average day for ${solarName(d.routine)}`)
+          .on("click", select)
+          .on("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
+        row.append("rect").attr("class", "row-bg").attr("x", 0).attr("y", 2).attr("width", bw).attr("height", rowHeight - 6)
+          .attr("rx", 12).attr("fill", d.routine === solar.routine ? "#eef3f6" : "white");
+        row.append("rect").attr("x", 16).attr("y", 24).attr("width", 14).attr("height", 14).attr("rx", 4).attr("fill", solarColor(d.routine));
+        row.append("text").attr("x", 44).attr("y", 36).attr("font-size", 16).attr("font-weight", 600).text(solarName(d.routine));
+        [{ v: d.solar_share_of_use, y: 12, opacity: 0.45, label: "all-day use" },
+         { v: d.solar_share_of_peak, y: 34, opacity: 1, label: "5–8 pm use" }].forEach(b => {
+          row.append("rect").attr("x", bx(0)).attr("y", b.y).attr("width", bx(1) - bx(0)).attr("height", 16).attr("rx", 4).attr("fill", "#eaf0f4");
+          row.append("rect").attr("x", bx(0)).attr("y", b.y).attr("width", bx(b.v) - bx(0)).attr("height", 16).attr("rx", 4)
+            .attr("fill", solarColor(d.routine)).attr("opacity", b.opacity)
+            .append("title").text(`${solarName(d.routine)}: solar covers ${percent(b.v)} of ${b.label}`);
+          row.append("text").attr("x", 975).attr("y", b.y + 13).attr("font-size", 14)
+            .attr("font-weight", b.opacity === 1 ? 700 : 400).text(percent(b.v));
+        });
+      });
     }
 
     main().catch(error => {

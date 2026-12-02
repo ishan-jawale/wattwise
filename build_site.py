@@ -41,7 +41,9 @@ def main():
     page = PAGE.read_text()
     for old, new in [('"../data/homeday_profiles_clustered.csv"', '"data/homeday_profiles_clustered.csv"'),
                      ('"../data/cluster_peak_summary.csv"', '"data/cluster_peak_summary.csv"'),
-                     ('"../../../viz2/data/"', '"appliances/"')]:
+                     ('"../../../viz2/data/"', '"appliances/"'),
+                     ('"../../../solar/output/summary.csv"', '"data/solar_summary.csv"'),
+                     ('"../../../solar/output/hourly_mean.csv"', '"data/solar_hourly_mean.csv"')]:
         assert old in page, old
         page = page.replace(old, new)
     (SITE / "index.html").write_text(page)
@@ -52,6 +54,11 @@ def main():
     slim[HOURS] = slim[HOURS].round(5)
     slim.to_csv(SITE / "data" / "homeday_profiles_clustered.csv", index=False)
     shutil.copy(CLUSTER_DATA / "cluster_peak_summary.csv", SITE / "data")
+    # the page shows calibrated solar only
+    for src, name in [("solar/output/summary.csv", "solar_summary.csv"),
+                      ("solar/output/hourly_mean.csv", "solar_hourly_mean.csv")]:
+        solar = pd.read_csv(src)
+        solar[solar.calibrated].to_csv(SITE / "data" / name, index=False)
 
     summary = pd.read_csv(CLUSTER_DATA / "cluster_peak_summary.csv")
     evening = set(summary.loc[summary.leverage > 1, "cluster"])
