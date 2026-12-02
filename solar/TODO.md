@@ -10,7 +10,8 @@ Run every script from the repo root.
 - Roof directions: south, east, west. Rooftop mounting, 35° tilt, 14% system loss.
 - Battery: charges only from solar surplus, 90% round trip, starts each day empty, no power limit.
 - Calibration: monthly factor from Sheffield Solar PV_Live region 18 (SP Distribution) against PVGIS Edinburgh south, applied to every area, because PVGIS runs high in winter.
-- Money: "saved" = kWh not bought from the grid (direct + battery) x the home's tariff. No set-up cost, no export payment.
+- Money: bill saving = kWh not bought from the grid (direct + battery) x the home's tariff. Export payment = exported kWh x 5p (about the 2016-18 Feed-in Tariff export rate). Total = both. No set-up cost. Prices are 2016-18; the page says so.
+- The page uses one fixed system for every home: 3 kWp facing south. Only the battery (none or 5 kWh) is a control. The other scenarios stay in solar/output for the report.
 - Per year: each season's mean day x the days in that season, so a home needs data in all 4 seasons (152 of 252 homes). Others show totals over their own days. Area values pool all home-days in the area by season. Fife has no autumn days, so it has no per-year value.
 - Flats (142 of 252 homes) stay in, flagged: they would need a shared roof.
 - Home-days and routines come from `wattwise/clustering/data/homeday_profiles_clustered.csv` (team k = 5 run, local time).

@@ -10,8 +10,10 @@ Routine measures (energy-weighted, summed over home-days before dividing):
   self_use_share       (direct + from battery) / solar produced
 
 Home measures (calibrated solar only). "Saved" means kWh the home did not buy from the
-grid: solar used directly plus battery output. Export is not valued, set-up cost is not
-counted. Money = saved kWh x the home's unit price.
+grid: solar used directly plus battery output. Set-up cost is not counted.
+  Bill money   = saved kWh x the home's unit price.
+  Export money = exported kWh x 5p, about the Feed-in Tariff export rate in 2016-18.
+  Total money  = bill money + export money.
   Per year: for each season, the home's mean daily value x the days in that season,
   summed over the 4 seasons. Only for homes with retained days in all 4 seasons
   (full_year = True). Every home also gets totals over its retained days.
@@ -89,6 +91,10 @@ for v in values:
     out[name + "_kwh_year"] = (homes[v + "_year"] / 1000).where(homes["full_year"])
 out["saved_pounds_days"] = out["saved_kwh_days"] * out["price_pence"] / 100
 out["saved_pounds_year"] = out["saved_kwh_year"] * out["price_pence"] / 100
+out["export_pounds_days"] = out["export_kwh_days"] * 5 / 100
+out["export_pounds_year"] = out["export_kwh_year"] * 5 / 100
+out["total_pounds_days"] = out["saved_pounds_days"] + out["export_pounds_days"]
+out["total_pounds_year"] = out["saved_pounds_year"] + out["export_pounds_year"]
 out["bill_share_saved"] = homes["saved_wh"] / homes["load_wh"]
 out.round(4).to_csv("solar/output/home_year.csv", index=False)
 
@@ -121,20 +127,24 @@ area["kwh_per_kwp_year"] = [yields.loc[a, d + "_cal"] for a, d in zip(area["area
 cal["pounds"] = cal["saved_wh"] / 1000 * cal["homeid"].map(price).fillna(fallback) / 100
 pooled = cal.groupby(scenario + ["area", "season"], as_index=False).agg(
     days=("date", "size"), pv_wh=("pv_wh", "sum"), saved_wh=("saved_wh", "sum"),
-    load_wh=("load_wh", "sum"), pounds=("pounds", "sum"))
-for v in ["pv_wh", "saved_wh", "load_wh", "pounds"]:
+    load_wh=("load_wh", "sum"), export_wh=("export_wh", "sum"), pounds=("pounds", "sum"))
+for v in ["pv_wh", "saved_wh", "load_wh", "export_wh", "pounds"]:
     pooled[v] = pooled[v] / pooled["days"] * pooled["season"].map(season_days)
 pooled = pooled.groupby(scenario + ["area"], as_index=False).agg(
     seasons=("season", "size"), typical_pv_kwh_year=("pv_wh", "sum"),
     typical_saved_kwh_year=("saved_wh", "sum"), typical_load_kwh_year=("load_wh", "sum"),
-    typical_saved_pounds_year=("pounds", "sum"))
+    typical_export_kwh_year=("export_wh", "sum"), typical_saved_pounds_year=("pounds", "sum"))
 # Fife's homes joined in Dec 2017, so Fife has no autumn days and no per-year value
-for v in ["typical_pv_kwh_year", "typical_saved_kwh_year", "typical_load_kwh_year", "typical_saved_pounds_year"]:
+for v in ["typical_pv_kwh_year", "typical_saved_kwh_year", "typical_load_kwh_year", "typical_export_kwh_year",
+          "typical_saved_pounds_year"]:
     pooled[v] = pooled[v].where(pooled["seasons"] == 4)
-for v in ["typical_pv_kwh_year", "typical_saved_kwh_year", "typical_load_kwh_year"]:
+for v in ["typical_pv_kwh_year", "typical_saved_kwh_year", "typical_load_kwh_year", "typical_export_kwh_year"]:
     pooled[v] = pooled[v] / 1000
+pooled["typical_export_pounds_year"] = pooled["typical_export_kwh_year"] * 5 / 100
+pooled["typical_total_pounds_year"] = pooled["typical_saved_pounds_year"] + pooled["typical_export_pounds_year"]
 area = area.merge(pooled.drop(columns="seasons"), on=scenario + ["area"])
 area["all_homes_saved_pounds_year"] = area["typical_saved_pounds_year"] * area["homes"]
+area["all_homes_total_pounds_year"] = area["typical_total_pounds_year"] * area["homes"]
 area.round(2).to_csv("solar/output/area_summary.csv", index=False)
 
 # ---------- headline: 3 kWp, south ----------
@@ -151,6 +161,7 @@ h = pick(out)
 print("\nhomes with all 4 seasons:", h[h["battery_kwh"] == 0]["full_year"].sum(), "of", h["homeid"].nunique())
 print("per home per year (median, full-year homes):")
 print(h[h["full_year"]].groupby("battery_kwh")[["pv_kwh_year", "saved_kwh_year", "saved_pounds_year",
+                                                 "export_pounds_year", "total_pounds_year",
                                                  "bill_share_saved"]].median().round(2).to_string())
 print("homes priced from tariff:", (h[h["battery_kwh"] == 0]["price_source"] == "tariff").sum(),
       " fallback price:", round(fallback, 2), "p")
@@ -158,4 +169,5 @@ print("\nby area, no battery:")
 a = pick(area)
 print(a[a["battery_kwh"] == 0][["area", "homes", "flats", "full_year_homes", "kwh_per_kwp_year",
                                 "median_saved_pounds_year", "typical_saved_kwh_year",
-                                "typical_saved_pounds_year", "all_homes_saved_pounds_year"]].round(1).to_string(index=False))
+                                "typical_saved_pounds_year", "typical_total_pounds_year",
+                                "all_homes_total_pounds_year"]].round(1).to_string(index=False))
