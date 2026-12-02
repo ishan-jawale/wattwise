@@ -382,17 +382,23 @@
     <span class="step">4 · Solar what-if</span>
     <h2 id="solar-heading">What would rooftop solar have saved?</h2>
     <p class="note">
-      Modelled rooftop solar for each IDEAL area (PVGIS, calibrated by month to Sheffield Solar PV_Live), set hour by hour
-      against each home’s measured use. <strong>Saved</strong> means units (kWh) the home would not have bought from the grid:
-      solar used straight away, plus battery output. Money is those units at the home’s own tariff.
-      Panel cost and export payments are not counted. No IDEAL home had panels, so every number is a scenario.
+      Every home gets the same typical rooftop system: <strong>3 kWp of panels facing south</strong>, with modelled
+      sunshine for its area (PVGIS, calibrated by month to Sheffield Solar PV_Live), set hour by hour against the home’s
+      measured use. Solar power the home uses straight away (or later, from the battery) is units it does not buy:
+      that is the <strong>bill saving</strong>. Solar power it cannot use goes to the grid and is paid for: that is the
+      <strong>export payment</strong>. Panel cost is not counted. No IDEAL home had panels, so every number is a scenario.
+    </p>
+    <p class="note" style="margin-top:-6px;font-size:13px">
+      Prices are from the study years, 2016–18: each home’s own tariff (median 13.45p per kWh) and about 5p per kWh for
+      export (the Feed-in Tariff export rate then). Electricity costs nearly twice as much in the UK today, so the same
+      units would be worth more now.
     </p>
     <div class="solar-controls" id="solar-controls"></div>
 
     <h3 class="solar-sub">By area</h3>
     <p class="note" style="margin-top:0">
       IDEAL records only each home’s area, not its address, so each area uses the solar model at its town.
-      Sunshine changes little inside an area. Roofs (size, direction, shade) change much more, so those are the controls above.
+      Sunshine changes little inside an area, so every home in an area gets the same solar per kWp.
       <strong>Select an area</strong> to list its homes below.
     </p>
     <div class="solar-area">
@@ -423,7 +429,7 @@
     <div class="chart-label">
       A typical month for this home ·
       <span class="sw" style="background:#f2c94c;display:inline-block"></span>solar generated
-      <span class="sw" style="background:#159b83;display:inline-block"></span>saved (used at home)
+      <span class="sw" style="background:#159b83;display:inline-block"></span>used at home (bill saving)
       <span class="sw" style="background:#263238;display:inline-block;height:3px"></span>home’s use
     </div>
     <div id="solar-months"></div>
@@ -440,11 +446,12 @@
 
     <p class="note">
       Areas are placed at IDEAL’s weather-centre towns: Edinburgh, Livingston (West Lothian), Penicuik (Midlothian),
-      North Berwick (East Lothian) and Kirkcaldy (Fife). Panels tilt 35° with 14% system losses.
+      North Berwick (East Lothian) and Kirkcaldy (Fife). Panels: 3 kWp, facing south, tilted 35°, 14% system losses.
       The battery charges only from solar surplus, loses 10% on the way in, starts each day empty and has no power limit,
       so a 10 kWh battery adds almost nothing over 5 kWh.
       Per-year values scale each season’s average day to the full season, so they need data in all four seasons.
-      Homes without a usable tariff use the median price (13.45p per kWh).
+      Homes without a usable tariff use the median price (13.45p per kWh). With export paid at only 5p, a battery
+      mostly moves units from export (5p) to the home’s own use (about 13p), so it adds little money.
       Hourly data overstates how much solar a home uses straight away, by 12–16% in a check on three homes with 1-second data.
     </p>
   </section>
@@ -1073,9 +1080,7 @@
       solar.months = d3.group(months, d => `${d.direction}|${d.kwp}|${d.battery_kwh}|${d.homeid}`);
       solar.areas = areas;
       buttonGroup("#solar-controls", [
-        { key: "kwp", label: "Panels", options: [2, 3, 4], text: v => `${v} kWp` },
-        { key: "direction", label: "Facing", options: ["south", "east", "west"], text: v => v[0].toUpperCase() + v.slice(1) },
-        { key: "battery", label: "Battery", options: [0, 5], text: v => v ? `${v} kWh` : "none" }
+        { key: "battery", label: "Home battery", options: [0, 5], text: v => v ? `${v} kWh` : "none" }
       ]);
       buttonGroup("#solar-season", [
         { key: "season", label: "Season", options: ["winter", "spring", "summer", "autumn", "all"],
@@ -1134,7 +1139,7 @@
       rows.slice().sort((a, b) => b.homes - a.homes).forEach(d => {
         const meta = AREAS[d.area];
         const on = solar.area === d.area;
-        const money = d.typical_saved_pounds_year == null ? "partial year" : `${pounds(d.typical_saved_pounds_year)}/yr per home`;
+        const money = d.typical_total_pounds_year == null ? "partial year" : `${pounds(d.typical_total_pounds_year)}/yr per home`;
         L.circleMarker([meta.at[1], meta.at[0]], {
           radius: radius(d.homes), color: on ? "#263238" : "#ffffff", weight: on ? 3 : 1.5,
           fillColor: color(d.kwh_per_kwp_year), fillOpacity: solar.area && !on ? 0.4 : 0.9
@@ -1158,41 +1163,42 @@
       panel.selectAll("*").remove();
       const list = solar.area ? rows.filter(d => d.area === solar.area) : rows;
       const homes = d3.sum(list, d => d.homes), flats = d3.sum(list, d => d.flats);
-      const yearly = list.filter(d => d.typical_saved_pounds_year != null);
-      const allHomes = d3.sum(yearly, d => d.all_homes_saved_pounds_year);
+      const yearly = list.filter(d => d.typical_total_pounds_year != null);
+      const allHomes = d3.sum(yearly, d => d.all_homes_total_pounds_year);
 
       if (solar.area) {
         const d = list[0], meta = AREAS[d.area];
         panel.append("span").attr("class", "step").text("Area");
         panel.append("h4").text(meta.name);
         panel.append("div").attr("class", "note").text(`Solar modelled at ${meta.town}`);
-        if (d.typical_saved_pounds_year == null) {
+        if (d.typical_total_pounds_year == null) {
           panel.append("p").attr("class", "big").style("color", "#667085").text("No yearly value");
           panel.append("div").attr("class", "note")
             .text("Fife’s homes joined the study in December 2017, so it has no autumn days. Pick a home below to see its totals.");
         } else {
-          panel.append("p").attr("class", "big").text(`${pounds(d.typical_saved_pounds_year)} a year`);
-          panel.append("div").attr("class", "note").text("saved by a typical home in this area");
+          panel.append("p").attr("class", "big").text(`${pounds(d.typical_total_pounds_year)} a year`);
+          panel.append("div").attr("class", "note").text("for a typical home in this area: bill saving + export payment");
         }
         const dl = panel.append("dl");
         [["Solar per kWp", `${kwh(d.kwh_per_kwp_year)} kWh a year`],
          ["Typical home generates", d.typical_pv_kwh_year == null ? "–" : `${kwh(d.typical_pv_kwh_year)} kWh a year`],
-         ["…and uses itself", d.typical_saved_kwh_year == null ? "–" : `${kwh(d.typical_saved_kwh_year)} kWh a year`],
+         ["…uses itself (bill saving)", d.typical_saved_kwh_year == null ? "–" : `${kwh(d.typical_saved_kwh_year)} kWh = ${pounds(d.typical_saved_pounds_year)}`],
+         ["…exports (paid)", d.typical_export_kwh_year == null ? "–" : `${kwh(d.typical_export_kwh_year)} kWh = ${pounds(d.typical_export_pounds_year)}`],
          ["Typical home’s use", d.typical_load_kwh_year == null ? "–" : `${kwh(d.typical_load_kwh_year)} kWh a year`],
          ["IDEAL homes here", `${d.homes} (${d.flats} flats)`],
-         [`All ${d.homes} homes together`, d.all_homes_saved_pounds_year == null ? "–" : `${pounds(d.all_homes_saved_pounds_year)} a year`]]
+         [`All ${d.homes} homes together`, d.all_homes_total_pounds_year == null ? "–" : `${pounds(d.all_homes_total_pounds_year)} a year`]]
           .forEach(([k, v]) => { dl.append("dt").text(k); dl.append("dd").text(v); });
       } else {
         panel.append("span").attr("class", "step").text("All five areas");
         panel.append("h4").text(`${homes} IDEAL homes`);
         panel.append("p").attr("class", "big").text(`${pounds(allHomes)} a year`);
-        panel.append("div").attr("class", "note").text(`saved by the homes of the ${yearly.length} areas with a full year of data, if every one had these panels`);
+        panel.append("div").attr("class", "note").text(`bill savings + export payments for the homes of the ${yearly.length} areas with a full year of data, if every one had these panels`);
         const dl = panel.append("dl");
         rows.slice().sort((a, b) => b.kwh_per_kwp_year - a.kwh_per_kwp_year).forEach(d => {
           dl.append("dt").append("button").attr("type", "button")
             .text(`${AREAS[d.area].name} · ${kwh(d.kwh_per_kwp_year)} kWh/kWp`)
             .on("click", () => { solar.area = d.area; drawSolar(); });
-          dl.append("dd").text(d.typical_saved_pounds_year == null ? "partial" : `${pounds(d.typical_saved_pounds_year)} per home`);
+          dl.append("dd").text(d.typical_total_pounds_year == null ? "partial" : `${pounds(d.typical_total_pounds_year)} per home`);
         });
         panel.append("p").attr("class", "note").text(`${flats} of the ${homes} homes are flats. A flat would need a shared roof.`);
       }
@@ -1262,7 +1268,7 @@
         .on("click", (event, d) => pick(d))
         .append("title").text(d => `Home ${d.homeid} · ${AREAS[d.area].name} · ${d.hometype === "flat" ? "flat" : "house"}\n` +
           `Solar covers ${pct(d.bill_share_saved)} of its use\n` +
-          (d.full_year ? `Saves ${pounds(d.saved_pounds_year)} a year` : `Saves ${pounds(d.saved_pounds_days)} over ${d.home_days} days (part year)`));
+          (d.full_year ? `Worth ${pounds(d.total_pounds_year)} a year` : `Worth ${pounds(d.total_pounds_days)} over ${d.home_days} days (part year)`));
     }
 
     function drawHome() {
@@ -1279,11 +1285,11 @@
       const per = year ? "a year" : `over its ${h.home_days} days`;
       const v = key => year ? h[`${key}_year`] : h[`${key}_days`];
       const tiles = [
-        { l: `money saved ${per}`, v: pounds(year ? h.saved_pounds_year : h.saved_pounds_days), money: true },
-        { l: `kWh saved ${per}`, v: kwh(v("saved_kwh")) },
-        { l: "of its electricity bill (units)", v: pct(h.bill_share_saved) },
-        { l: `kWh generated ${per}`, v: kwh(v("pv_kwh")) },
-        { l: `kWh exported ${per} (not paid)`, v: kwh(v("export_kwh")) }
+        { l: `total ${per}: bill saving + export`, v: pounds(v("total_pounds")), money: true },
+        { l: `bill saving: ${kwh(v("saved_kwh"))} kWh not bought`, v: pounds(v("saved_pounds")) },
+        { l: `export payment: ${kwh(v("export_kwh"))} kWh at 5p`, v: pounds(v("export_pounds")) },
+        { l: "of its electricity units come from solar", v: pct(h.bill_share_saved) },
+        { l: `kWh generated ${per}`, v: kwh(v("pv_kwh")) }
       ];
       d3.select("#solar-tiles").selectAll(".tile").data(tiles).join(enter => {
         const t = enter.append("div").attr("class", "tile");
@@ -1336,7 +1342,7 @@
           .attr("stroke", "#263238").attr("stroke-width", 2.5);
         g.append("rect").attr("width", x.bandwidth()).attr("y", m.top).attr("height", y(0) - m.top).attr("fill", "transparent")
           .append("title").text(`${d.name} (average of ${d.days} days)\nGenerated: ${kwh(d.pv)} kWh\n` +
-            `Saved: ${kwh(d.saved)} kWh = ${pounds(d.saved * h.price_pence / 100)}\nHome’s use: ${kwh(d.load)} kWh`);
+            `Used at home: ${kwh(d.saved)} kWh = ${pounds(d.saved * h.price_pence / 100)}\nHome’s use: ${kwh(d.load)} kWh`);
       });
     }
 

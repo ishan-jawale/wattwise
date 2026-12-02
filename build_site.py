@@ -61,7 +61,8 @@ def main():
         solar = pd.read_csv(f"solar/output/{name}.csv")
         if "calibrated" in solar:
             solar = solar[solar.calibrated]
-        solar = solar[solar.battery_kwh.isin([0, 5])]
+        # one fixed system for every home: 3 kWp facing south, with or without a 5 kWh battery
+        solar = solar[solar.battery_kwh.isin([0, 5]) & (solar.kwp == 3) & (solar.direction == "south")]
         if name == "summary":  # the page draws the two coverage shares
             solar = solar[["direction", "calibrated", "kwp", "battery_kwh", "routine", "season",
                            "solar_share_of_use", "solar_share_of_peak"]].round(4)
