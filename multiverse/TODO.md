@@ -36,7 +36,7 @@ Run every script from the repo root.
 - [x] 5. Cluster quality (E2): silhouette (10,000-day sample), cluster sizes and peak hour by algorithm and k, from runs.csv. Bootstrap over homes (100 resamples) on the reference settings for a leverage interval.
 - [x] 6. View 5 on the wattwise page: interactive specification curve. Hover shows a run's settings; click shows that run's matched routine curves and leverage next to the reference. Copy the CSVs in `build_site.py` and deploy.
 - [x] 7. Linked views (innovation 4): the run picked in section 5 shows in sections 1 and 2 (dashed curve on each routine card, black ticks on the peak bars, a banner with "Back to reference"). Every card and peak row shows the routine's leverage range over all runs.
-- [x] 8. Coverage calendar in section 5 (`multiverse/calendar_data.py`): home x date, coloured by the selected run's matched routine, grey for recorded days the run drops; hover gives the reason.
+- [x] 8. Weekly coverage chart in section 5 (`multiverse/calendar_data.py`): one stacked bar per week, kept home-days by the selected run's matched routine plus dropped days in grey; "Routine mix" shows each week as 100%; hover gives counts and drop reasons. (Replaced the first home x date raster, which was hard to read.)
 - [x] 9. E3 scalability: `multiverse/benchmark.py` (25 / 50 / 100 / all homes, Parquet vs CSV, grid compute) and `multiverse/browser_latency.py` (redraw time per selection in headless Chrome).
 - [x] 10. Radial heatmap, section 1b "Routine clock": one ring per home, 24 hourly cells scaled to the home's busiest hour, homes banded by their most common routine in the selected run, glowing 5-8 pm arc, season picker, hover and isolate. Dark console panel, styled on the earlier PeakLens mockup.
 - [ ] 11. E1, E2 and E3 write-up for the final report and poster.
@@ -58,7 +58,7 @@ Run every script from the repo root.
 - k-Shape k = 5 (one start): 25 s at 25 homes, 32 s at 50, 137 s at 100, 93 s at all homes. Time follows the number of iterations to converge more than the number of days, so it does not grow evenly.
 - Grid compute: 36 k-means runs 203 s in total, 36 k-Shape runs 27,824 s (7.7 h) in total; 7 parallel workers brought the grid to about 70 min.
 - Reading the home-day table: Parquet 0.011 s, CSV 0.18 s (after one untimed read of each).
-- Browser (headless Chrome, precomputed CSVs): selecting a run redraws sections 1, 2 and 5 and the calendar in 37 ms (median, max 40 ms over 72 runs); switching routine 37 ms. The largest download is the calendar labels file (4.8 MB, 0.2 s from localhost).
+- Browser (headless Chrome, precomputed CSVs): selecting a run redraws sections 1, 1b, 2 and 5 and the weekly chart in 20 ms (median, max 35 ms over 72 runs); switching routine 20 ms. (Re-measured 2026-12-03 after the chart change.) The largest download is the calendar labels file (4.8 MB, 0.2 s from localhost).
 - The 209 s raw-file ingestion in the progress report is not re-measured: the raw sensor files are not on this machine.
 
 ## Limits to state in the report

@@ -1,88 +1,88 @@
 action,ms
-run,40.4
-run,37.6
-run,37.1
-run,36.8
-run,37.6
-run,36.9
-run,37.1
-run,37.0
-run,37.0
-run,37.1
-run,38.7
-run,37.2
-run,36.8
-run,36.6
-run,36.4
-run,36.1
-run,36.6
-run,37.2
-run,36.4
-run,36.7
-run,37.2
-run,36.7
-run,36.4
-run,36.9
-run,37.0
-run,38.4
-run,36.4
-run,36.8
-run,37.8
-run,36.3
-run,35.6
-run,35.4
-run,35.5
-run,35.8
-run,35.8
-run,36.6
-run,35.7
-run,35.9
-run,36.4
-run,36.2
-run,38.1
-run,37.0
-run,36.3
-run,36.4
-run,37.1
-run,37.7
-run,36.5
-run,36.6
-run,35.8
-run,35.8
-run,36.6
-run,37.9
-run,36.6
-run,36.5
-run,36.7
-run,37.3
-run,36.0
-run,36.2
-run,35.6
-run,35.3
-run,35.6
-run,36.3
-run,39.3
-run,36.0
-run,37.0
-run,37.1
-run,36.8
-run,39.1
-run,38.0
-run,39.0
-run,39.4
-run,37.0
-routine,37.0
-routine,37.6
-routine,37.0
-routine,36.3
-routine,36.0
-load cluster_peak_summary.csv,1.8
-load homeday_profiles_clustered.csv,50.1
-load solar_summary.csv,4.5
+run,25.7
+run,22.1
+run,22.1
+run,20.9
+run,21.7
+run,20.6
+run,20.1
+run,19.6
+run,22.4
+run,22.4
+run,19.8
+run,19.6
+run,20.4
+run,20.4
+run,20.5
+run,20.3
+run,23.0
+run,21.3
+run,20.7
+run,20.3
+run,21.4
+run,20.7
+run,21.4
+run,20.6
+run,22.4
+run,19.5
+run,19.0
+run,18.7
+run,18.9
+run,19.2
+run,19.1
+run,18.6
+run,19.9
+run,20.1
+run,20.0
+run,19.2
+run,20.2
+run,19.5
+run,19.5
+run,19.0
+run,23.4
+run,35.2
+run,26.1
+run,22.5
+run,22.9
+run,21.0
+run,21.0
+run,20.4
+run,19.1
+run,18.5
+run,18.7
+run,18.0
+run,19.0
+run,18.8
+run,18.6
+run,18.0
+run,19.4
+run,18.6
+run,20.2
+run,18.7
+run,19.5
+run,19.0
+run,19.2
+run,18.1
+run,19.6
+run,19.5
+run,20.0
+run,19.5
+run,20.0
+run,20.0
+run,19.9
+run,19.5
+routine,19.8
+routine,19.7
+routine,22.0
+routine,19.9
+routine,20.2
+load homeday_profiles_clustered.csv,67.8
+load cluster_peak_summary.csv,1.6
+load solar_summary.csv,2.9
 load solar_home_year.csv,4.1
-load solar_home_month.csv,5.2
-load solar_area_summary.csv,5.0
-load multi_runs.csv,6.2
-load multi_routines.csv,7.1
-load calendar_days.csv,10.4
-load calendar_labels.txt,208.2
+load solar_home_month.csv,4.7
+load solar_area_summary.csv,4.6
+load multi_runs.csv,4.9
+load multi_routines.csv,6.2
+load calendar_days.csv,8.9
+load calendar_labels.txt,193.6

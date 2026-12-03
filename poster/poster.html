@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WattWise poster</title>
+<style>
+  /* 30 x 40 in portrait. 1 in = 96 CSS px, so the page is 2880 x 3840 px. */
+  @page { size: 30in 40in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 2880px; height: 3840px; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #263238; background: #f7f9fb;
+    font-size: 26px; line-height: 1.36;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  header {
+    padding: 34px 80px 30px; background: #263238; color: white;
+    display: grid; grid-template-columns: 1fr auto; gap: 60px; align-items: center;
+  }
+  header h1 { margin: 0; font-size: 86px; line-height: 1; letter-spacing: -.01em; }
+  header h1 span { color: #f0a640; }
+  header .sub { margin: 10px 0 0; font-size: 38px; color: #cfd8dc; }
+  header .team { margin: 10px 0 0; font-size: 26px; color: #b0bec5; }
+  header .qr { display: grid; grid-template-columns: auto auto; gap: 26px; align-items: center; }
+  header .qr img { width: 210px; height: 210px; background: white; padding: 10px; border-radius: 12px; }
+  header .qr p { margin: 0; font-size: 28px; color: #cfd8dc; max-width: 330px; }
+  header .qr b { color: white; display: block; font-size: 32px; }
+
+  main { padding: 22px 80px 0; display: grid; gap: 20px; }
+  .row { display: grid; gap: 24px; }
+  .box { background: white; border: 2px solid #e2e7ed; border-radius: 22px; padding: 24px 32px; }
+  h2 { margin: 0 0 12px; font-size: 40px; line-height: 1.1; display: flex; align-items: baseline; gap: 18px; }
+  h2 .n { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #263238; color: white; font-size: 28px;
+    display: inline-grid; place-items: center; transform: translateY(-4px); }
+  h3 { margin: 12px 0 6px; font-size: 30px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0; padding-left: 34px; }
+  li { margin: 0 0 8px; }
+  .muted { color: #667085; }
+  .small { font-size: 24px; }
+  img.fig { display: block; width: 100%; height: auto; }
+  .big { font-size: 58px; font-weight: 800; line-height: 1; }
+  .orange { color: #c98200; }
+  .hl { background: #fff4e0; border-left: 10px solid #e69500; border-radius: 10px; padding: 16px 22px; margin: 14px 0 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 12px 0 14px; }
+  .stat { background: #f4f7f9; border-radius: 14px; padding: 12px 16px; }
+  .stat .v { font-size: 44px; font-weight: 800; line-height: 1.05; }
+  .stat .l { font-size: 24px; color: #4a5866; }
+  table { border-collapse: collapse; width: 100%; font-size: 25px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 2px solid #e2e7ed; }
+  th { color: #667085; font-weight: 600; font-size: 25px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  th.num { text-align: right; }
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 26px; margin: 8px 0 12px; }
+  .flow div { background: #eef3f6; border-radius: 12px; padding: 10px 12px; font-size: 22px; line-height: 1.25; position: relative; }
+  .flow div b { display: block; font-size: 24px; }
+  .flow div:not(:last-child)::after { content: "→"; position: absolute; right: -24px; top: 50%; transform: translateY(-50%);
+    font-size: 30px; color: #8a96a3; }
+  .new { display: grid; gap: 10px; margin: 6px 0 0; }
+  .new div { padding-left: 46px; position: relative; }
+  .new div::before { content: attr(data-n); position: absolute; left: 0; top: 2px; width: 34px; height: 34px; border-radius: 8px;
+    background: #e69500; color: white; font-weight: 800; font-size: 22px; display: grid; place-items: center; }
+  .cap { font-size: 24px; color: #667085; margin: 10px 0 0; }
+  footer { position: absolute; left: 80px; right: 80px; bottom: 26px; font-size: 22px; color: #667085; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>WattWise: which household routines build the <span>evening peak</span>?</h1>
+    <p class="sub">Routines in 254 Scottish homes, tested across 72 ways of doing the analysis</p>
+    <p class="team">Team 024 · CSE 6242, Georgia Tech, Fall 2026 · Atharva Mohite, Ishan Nitin Jawale, Purav Ahya, Rithvik Mattipalli, Videh Aggarwal, Yash Jignesh Desai</p>
+  </div>
+  <div class="qr">
+    <img src="fig/qr.png" alt="QR code for the live WattWise page">
+    <p><b>Try it live</b>wattwise-taupe-seven.vercel.app</p>
+  </div>
+</header>
+
+<main>
+  <!-- Row A: problem, data, approach -->
+  <div class="row" style="grid-template-columns: 0.95fr 0.95fr 1.6fr">
+    <section class="box">
+      <h2><span class="n">1</span>The problem</h2>
+      <p>The grid is built for the hours when many homes use power at once: in the UK, <b>5 to 8 pm</b>, when cooking,
+        lighting and TV overlap.</p>
+      <p><b>Which household days take more than their share of that peak?</b> Does the answer survive other reasonable analysis choices?</p>
+      <h3>Why it matters</h3>
+      <ul>
+        <li>The peak sets network size and cost, and is often met by the most carbon-heavy plants. Demand response works better when it targets the right routines.</li>
+        <li>Clustering results change with settings; a finding from one run should not drive policy.</li>
+      </ul>
+    </section>
+
+    <section class="box">
+      <h2><span class="n">2</span>The data</h2>
+      <p><b>IDEAL Household Energy Dataset</b> (Pullinger et al., 2021), downloaded from Edinburgh DataShare.</p>
+      <div class="stats" style="grid-template-columns: 1fr 1fr">
+        <div class="stat"><div class="v">255</div><div class="l">homes in and around Edinburgh, Aug 2016 – Jun 2018</div></div>
+        <div class="stat"><div class="v">15.7 GB</div><div class="l">1-second whole-home power readings (32 GB raw in all)</div></div>
+        <div class="stat"><div class="v">1.53 M</div><div class="l">hourly rows built from them (Polars, 209 s)</div></div>
+        <div class="stat"><div class="v">67,019</div><div class="l">home-days; 33,905 pass the quality filters</div></div>
+      </div>
+      <p class="small">Temporal; one record per home-day. Kept if every hour has at least 80% of its seconds.</p>
+    </section>
+
+    <section class="box">
+      <h2><span class="n">3</span>Our approach</h2>
+      <div class="flow">
+        <div><b>1 Hz mains</b>per home</div>
+        <div><b>Hourly Wh</b>with coverage kept</div>
+        <div><b>Home-day</b>24 hourly shares</div>
+        <div><b>k-means</b>k = 5 routines</div>
+        <div><b>Peak leverage</b>in real Wh</div>
+        <div><b>72 runs</b>+ D3 linked views</div>
+      </div>
+      <p><b>Peak leverage</b> = share of 5–8 pm energy ÷ share of all energy. Above 1: the routine over-feeds the peak.</p>
+      <p class="small"><b>Why it works:</b> clustering each day's <i>shape</i> separates timing from volume; leverage goes back to real Wh,
+        so big users count more. A home can switch routines day to day.</p>
+      <h3 style="margin-top:8px">What is new</h3>
+      <div class="new small">
+        <div data-n="1"><b>Matched multiverse:</b> 72 runs; clusters matched to the reference routines (Hungarian), extras flagged "unmatched".</div>
+        <div data-n="2"><b>Uncertainty in the views:</b> every card and bar shows its 72-run range; picking a run updates every view.</div>
+        <div data-n="3"><b>Routine clock</b> of all homes, and a rooftop-solar what-if.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Row B: routines -->
+  <section class="box">
+    <h2><span class="n">4</span>Five daily routines</h2>
+    <img class="fig" src="fig/cards5.png" alt="Five routine cards: average share of daily use by hour, with the 5-8 pm window shaded">
+    <p class="cap" style="margin-top:6px">Line: average share of the day's use in each hour · band: middle 50% of days · shaded: 5–8 pm · big number: share of all energy.</p>
+  </section>
+
+  <!-- Row C: peak leverage, clock, comparison -->
+  <div class="row" style="grid-template-columns: 1.2fr 0.92fr 0.88fr">
+    <section class="box">
+      <h2><span class="n">5</span>Who drives the peak?</h2>
+      <img class="fig" src="fig/peak.png" alt="Share of use and share of 5-8 pm peak for each routine, with leverage and its range over 72 runs">
+      <div class="hl"><span class="big orange">×1.61</span>&nbsp; The <b>early-evening</b> routine uses 21.0% of the energy but
+        supplies <b>33.8% of the 5–8 pm peak</b>. Small lines: range over the 72 runs.</div>
+    </section>
+    <section class="box">
+      <h2><span class="n">6</span>Every home, around the clock</h2>
+      <img class="fig" src="fig/clock.png" alt="Routine clock: one ring per home, 24 hours clockwise from midnight, winter" style="max-width: 560px; margin: 0 auto">
+      <p class="cap">Winter, 214 homes; one ring per home, darker = busier hour. They put <b>21%</b> of their use in 5–8 pm (flat day: 12.5%).</p>
+    </section>
+    <section class="box">
+      <h2><span class="n">7</span>Compared with k-Shape</h2>
+      <table>
+        <tr><th></th><th class="num">k-means</th><th class="num">k-Shape</th></tr>
+        <tr><td>Early-evening leverage</td><td class="num">×1.47–1.64</td><td class="num">×0.98–1.27</td></tr>
+        <tr><td>Agreement with reference (ARI)</td><td class="num">0.68</td><td class="num">0.01</td></tr>
+        <tr><td>Silhouette</td><td class="num">0.12–0.13</td><td class="num">−0.08</td></tr>
+        <tr><td>Time per run</td><td class="num">≈ 6 s</td><td class="num">4–26 min</td></tr>
+      </table>
+      <p class="small" style="margin-top:12px">k-Shape lines days up in time before comparing them, which removes the clock timing
+        that defines a routine: every k-Shape group peaks at 6–7 pm. For a <b>when</b> question, k-means on hourly shares is the better tool.</p>
+      <p class="small">With k = 6 the evening splits in two: the extra 7 pm group (≈ ×1.4) is flagged "unmatched", not forced onto a routine.</p>
+    </section>
+  </div>
+
+  <!-- Row D: E1 spec curve -->
+  <section class="box">
+    <h2><span class="n">8</span>Experiments 1–2 · Does the finding survive 72 analyses?</h2>
+    <div class="row" style="grid-template-columns: 1fr 1fr; gap: 32px; align-items: start">
+      <div>
+        <img class="fig" src="fig/spec.png" alt="Specification curve: early-evening leverage in all 72 runs, sorted, with each run's settings below">
+        <p class="cap">One dot per run, sorted; the dots below each column give its five settings.</p>
+      </div>
+      <div>
+        <div class="stats" style="grid-template-columns: 1fr 1fr; margin-top: 0">
+          <div class="stat"><div class="v orange">71 of 72</div><div class="l">runs give early-evening leverage above 1 (×0.98–1.64)</div></div>
+          <div class="stat"><div class="v">70 of 72</div><div class="l">runs: the highest-leverage group peaks between 4 and 8 pm</div></div>
+          <div class="stat"><div class="v">×1.48–1.65</div><div class="l">95% interval over 100 bootstrap resamples of homes</div></div>
+          <div class="stat"><div class="v">30 of 72</div><div class="l">runs support "steady / daytime has the largest peak share": <b>not</b> robust</div></div>
+        </div>
+        <img class="fig" src="fig/effect.png" alt="Median early-evening leverage for each option of each choice">
+        <p class="cap">Median early-evening leverage per option. Only the algorithm moves it a lot (×1.59 vs ×1.13); the other four choices move it by 0.06 or less.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Row F: seasons, solar, conclusions -->
+  <div class="row" style="grid-template-columns: 0.9fr 0.95fr 1.35fr">
+    <section class="box">
+      <h2><span class="n">9</span>Experiment 3 · Scale</h2>
+      <table>
+        <tr><th>Step (one laptop core; k-means peak memory 13 MB)</th><th class="num">Time</th></tr>
+        <tr><td>k-means, 25 → 254 homes</td><td class="num">0.46 → 3.4 s</td></tr>
+        <tr><td>k-Shape, 25 → 254 homes</td><td class="num">25 → 93 s</td></tr>
+        <tr><td>Read home-days: Parquet vs CSV</td><td class="num">0.011 vs 0.18 s</td></tr>
+        <tr><td>Whole 72-run grid, 7 cores</td><td class="num">≈ 70 min</td></tr>
+        <tr><td>Browser redraw after picking a run</td><td class="num">20 ms median</td></tr>
+      </table>
+    </section>
+    <section class="box">
+      <h2><span class="n">10</span>Could rooftop solar help?</h2>
+      <p class="small">What-if: a 3 kWp south-facing panel on every home (PVGIS, calibrated to PV_Live).</p>
+      <table>
+        <tr><th>Early-evening 5–8 pm use covered</th><th class="num">Year</th><th class="num">Winter</th></tr>
+        <tr><td>Panel only</td><td class="num">14%</td><td class="num"><b>0%</b></td></tr>
+        <tr><td>Panel + 5 kWh battery</td><td class="num">47%</td><td class="num"><b>16%</b></td></tr>
+      </table>
+      <p class="small" style="margin-top:12px">The routine that drives the peak is the hardest for solar to reach, and its share of days grows every winter.</p>
+    </section>
+    <section class="box">
+      <h2><span class="n">11</span>Conclusions</h2>
+      <ul class="small">
+        <li><b>The early-evening routine drives the peak</b> (×1.61), in 71 of 72 analyses and in the bootstrap.</li>
+        <li><b>The choice of algorithm matters most.</b> Shift-invariant clustering hides the timing that defines a routine.</li>
+        <li><b>Some claims do not hold:</b> "steady / daytime has the largest peak share" fails in 42 of 72 runs.</li>
+        <li>The peak is a winter, early-evening problem; solar alone does not fix it.</li>
+      </ul>
+      <p class="small muted" style="margin-top:10px"><b>Limits:</b> 5 choices only; one region; 2016–18 habits.</p>
+      <p class="small muted"><b>Refs:</b> Pullinger 2021 (IDEAL); Steegen 2016 (multiverse); Simonsohn 2020 (spec. curve); Paparrizos 2015 (k-Shape).</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
