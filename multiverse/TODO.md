@@ -38,7 +38,7 @@ Run every script from the repo root.
 - [x] 7. Linked views (innovation 4): the run picked in section 5 shows in sections 1 and 2 (dashed curve on each routine card, black ticks on the peak bars, a banner with "Back to reference"). Every card and peak row shows the routine's leverage range over all runs.
 - [x] 8. Coverage calendar in section 5 (`multiverse/calendar_data.py`): home x date, coloured by the selected run's matched routine, grey for recorded days the run drops; hover gives the reason.
 - [x] 9. E3 scalability: `multiverse/benchmark.py` (25 / 50 / 100 / all homes, Parquet vs CSV, grid compute) and `multiverse/browser_latency.py` (redraw time per selection in headless Chrome).
-- [ ] 10. Radial heatmap: proposed in the progress report, not built. Suggest dropping it in the report (the calendar covers the time view).
+- [x] 10. Radial heatmap, section 1b "Routine clock": one ring per home, 24 hourly cells scaled to the home's busiest hour, homes banded by their most common routine in the selected run, glowing 5-8 pm arc, season picker, hover and isolate. Dark console panel, styled on the earlier PeakLens mockup.
 - [ ] 11. E1, E2 and E3 write-up for the final report and poster.
 
 ## Results (2026-12-02)
