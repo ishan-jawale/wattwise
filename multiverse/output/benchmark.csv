@@ -1,0 +1,22 @@
+step,homes,home_days,seconds,peak_mb
+read home-day table (Parquet),,,0.011,5.2
+read home-day table (CSV),,,0.179,20.5
+read hourly table (Parquet),,,0.039,12.4
+filter,25.0,,0.009,0.4
+kmeans,25.0,3097.0,0.456,1.3
+kshape,25.0,3097.0,24.769,
+leverage,25.0,3097.0,0.036,0.4
+filter,50.0,,0.003,0.9
+kmeans,50.0,6302.0,0.369,2.5
+kshape,50.0,6302.0,31.841,
+leverage,50.0,6302.0,0.019,0.8
+filter,100.0,,0.005,1.7
+kmeans,100.0,12239.0,0.678,4.8
+kshape,100.0,12239.0,137.465,
+leverage,100.0,12239.0,0.038,1.5
+filter,254.0,,0.014,4.6
+kmeans,254.0,33905.0,3.375,13.1
+kshape,254.0,33905.0,92.944,
+leverage,254.0,33905.0,0.073,4.1
+"grid total, kmeans (36 runs, one core each)",,,203.2,
+"grid total, kshape (36 runs, one core each)",,,27823.8,

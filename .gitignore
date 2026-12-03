@@ -29,3 +29,4 @@ solar/data/mains/
 # multiverse: rebuilt by multiverse/run_grid.py
 multiverse/output/labels.parquet
 multiverse/run_grid.log
+multiverse/benchmark.log
