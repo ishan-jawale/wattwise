@@ -263,36 +263,30 @@
     #area-detail dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 14px 0 0; }
     #area-detail dt { color: #667085; }
     #area-detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    /* 1b: routine clock, a dark "night console" panel */
-    .clock-panel { margin: 32px 0; padding: 28px; background: #0b0e13; color: #e9edf3; border-radius: 16px;
-      border: 1px solid #222a37; }
-    .clock-panel .step { color: #6f7a8c; }
-    .clock-panel h2 { margin: 0 0 10px; font-family: "Big Shoulders Display", "Arial Narrow", sans-serif; font-weight: 800;
-      font-size: 44px; line-height: .95; text-transform: uppercase; letter-spacing: .01em; }
-    .clock-lede { color: #aab3c2; font-size: 14px; line-height: 1.6; max-width: 78ch; margin: 0; }
-    .clock-lede b { color: #e9edf3; font-weight: 600; }
-    .clock-panel .run-banner { background: #161c27; color: #aab3c2; }
-    .clock-panel .run-banner b { color: #e9edf3; }
-    .clock-panel .run-banner button { background: #222a37; color: #e9edf3; border-color: #2e3746; }
+    /* 1b: routine clock, in the same light card style as the other sections */
+    .clock-panel { margin: 32px 0; padding: 28px; background: white; border: 1px solid #e2e7ed; border-radius: 16px; }
+    .clock-panel h2 { margin: 0 0 8px; font-size: 26px; }
+    .clock-lede { color: #667085; font-size: 14px; line-height: 1.6; max-width: 78ch; margin: 0; }
+    .clock-lede b { color: #263238; font-weight: 600; }
     .clock-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 12px; }
     @media (max-width: 860px) { .clock-grid { grid-template-columns: minmax(0, 1fr); } }
     .clockbox { position: relative; width: 100%; max-width: 640px; aspect-ratio: 1 / 1; margin: 0 auto; }
     .clockbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
     .clock-side { display: grid; gap: 16px; align-content: start; }
     .clock-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .clock-chips button { font: 500 12.5px system-ui, sans-serif; color: #e9edf3; background: transparent; border: 1px solid #2e3746;
+    .clock-chips button { font: 500 12.5px system-ui, sans-serif; color: #263238; background: white; border: 1px solid #d5dde4;
       border-radius: 999px; padding: 4px 11px 4px 9px; display: inline-flex; gap: 7px; align-items: center; }
-    .clock-chips button:hover { border-color: #6f7a8c; }
-    .clock-chips button[aria-pressed="true"] { border-color: #e9edf3; background: #222a37; }
+    .clock-chips button:hover { border-color: #98a2b3; }
+    .clock-chips button[aria-pressed="true"] { border-color: #263238; background: #eef3f6; }
     .clock-chips button.dim { opacity: .4; }
     .clock-chips i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-    .clock-chips .n { color: #6f7a8c; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
-    .clock-card { background: #11161f; border: 1px solid #222a37; border-radius: 6px; padding: 14px 16px; display: grid; gap: 6px; }
-    .clock-card .eyebrow { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #6f7a8c;
+    .clock-chips .n { color: #667085; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
+    .clock-card { background: #f7f9fb; border: 1px solid #e2e7ed; border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+    .clock-card .eyebrow { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #667085;
       display: flex; justify-content: space-between; gap: 8px; }
     .clock-card .big { font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: 40px; line-height: 1; }
-    .clock-card .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #aab3c2; }
-    .clock-card .row b { color: #e9edf3; font-family: "IBM Plex Mono", monospace; font-weight: 500; }
+    .clock-card .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #667085; }
+    .clock-card .row b { color: #263238; font-family: "IBM Plex Mono", monospace; font-weight: 500; }
 
     /* section 5: robustness, and its links into sections 1 and 2 */
     .run-banner { font-size: 14px; color: #263238; background: #eef3f6; border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; }
@@ -356,9 +350,9 @@
     <h2 id="clock-heading">Every home, around the clock</h2>
     <p class="clock-lede">
       Each ring is one home. Going clockwise from midnight at the top, each cell is the home's average use in that hour,
-      scaled to its own busiest hour: brighter means busier. Homes are grouped by the routine they follow most often, and
-      the glowing arc marks <b>5–8 pm</b>, the window the grid worries about. <b>Pick a season</b> to watch the evening
-      light up in winter. <b>Hover</b> a ring for the home, <b>click</b> a ring or a routine to isolate it.
+      scaled to its own busiest hour: a stronger colour means busier. Homes are grouped by the routine they follow most often, and
+      the orange arc marks <b>5–8 pm</b>, the window the grid worries about. <b>Pick a season</b> to see the evening
+      grow stronger in winter. <b>Hover</b> a ring for the home, <b>click</b> a ring or a routine to isolate it.
     </p>
     <p class="run-banner"></p>
     <div class="clock-grid">
@@ -1888,7 +1882,7 @@
       const A = h => -Math.PI / 2 + h / 24 * 2 * Math.PI;
 
       // soft wedge behind the 5-8 pm window
-      g.fillStyle = "rgba(255,176,84,.10)";
+      g.fillStyle = "rgba(245,140,20,.08)";
       g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R1 + 6, A(17), A(20)); g.closePath(); g.fill();
 
       clock.rings = [];
@@ -1915,11 +1909,11 @@
       g.globalAlpha = 1;
 
       // glowing 5-8 pm arc
-      g.save(); g.strokeStyle = "#ffb054"; g.lineWidth = 3; g.lineCap = "round"; g.shadowColor = "#ffb054"; g.shadowBlur = 14;
+      g.save(); g.strokeStyle = "#f08a00"; g.lineWidth = 3; g.lineCap = "round"; g.shadowColor = "rgba(240,138,0,.55)"; g.shadowBlur = 10;
       g.beginPath(); g.arc(cx, cy, R1 + 7, A(17), A(20)); g.stroke(); g.stroke(); g.restore();
 
       // hour ticks and labels
-      g.strokeStyle = "#2e3746"; g.lineWidth = 1;
+      g.strokeStyle = "#c3ccd5"; g.lineWidth = 1;
       g.font = `${S < 420 ? 9.5 : 11}px "IBM Plex Mono", monospace`; g.textAlign = "center"; g.textBaseline = "middle";
       for (let h = 0; h < 24; h++) {
         const a = A(h), big = h % 3 === 0;
@@ -1929,7 +1923,7 @@
         g.stroke();
         if (big) {
           const lr = R1 + (S < 420 ? 17 : 22);
-          g.fillStyle = h >= 17 && h <= 20 ? "#ffb054" : "#6f7a8c";
+          g.fillStyle = h >= 17 && h <= 20 ? "#d97700" : "#667085";
           g.fillText(`${h}h`, cx + Math.cos(a) * lr, cy + Math.sin(a) * lr);
         }
       }
@@ -1937,17 +1931,17 @@
       // hovered ring
       const hr = clock.rings.find(d => d.home === clock.hover);
       if (hr) {
-        g.strokeStyle = "#e9edf3"; g.lineWidth = 1.2;
+        g.strokeStyle = "#263238"; g.lineWidth = 1.2;
         g.beginPath(); g.arc(cx, cy, (hr.r0 + hr.r1) / 2, 0, 2 * Math.PI); g.stroke();
       }
 
       // centre: homes shown and the hour when their summed use peaks
       const shown = clock.rings.filter(d => clock.iso === null || d.routine === clock.iso);
       const total = d3.range(24).map(h => d3.sum(shown, d => d.p.wh[h]));
-      g.fillStyle = "#e9edf3";
+      g.fillStyle = "#263238";
       g.font = `800 ${S * 0.085}px "Big Shoulders Display", sans-serif`;
       g.fillText(`${shown.length}`, cx, cy - S * 0.03);
-      g.font = `${S < 420 ? 9.5 : 11}px "IBM Plex Mono", monospace`; g.fillStyle = "#aab3c2";
+      g.font = `${S < 420 ? 9.5 : 11}px "IBM Plex Mono", monospace`; g.fillStyle = "#667085";
       g.fillText("homes", cx, cy + S * 0.03);
       g.fillText(`peak ${hourText(d3.maxIndex(total))}`, cx, cy + S * 0.03 + 14);
       clock.geom = { cx, cy, R0, R1 };
@@ -1981,14 +1975,14 @@
         const total = d3.range(24).map(h => d3.sum(shown, d => d.p.wh[h]));
         const peak = d3.sum(total.slice(17, 20)) / d3.sum(total);
         el.html(`<div class="eyebrow"><span>${clock.iso === null ? "All homes" : multiName(clock.iso)}</span><span>${season}</span></div>
-          <div class="big" style="color:#ffb054">${d3.format(".0%")(peak)}</div>
+          <div class="big" style="color:#d97700">${d3.format(".0%")(peak)}</div>
           <div class="row"><span>of their use falls in the 3 hours 5–8 pm (a flat day would put 13% there)</span></div>
           <div class="row"><span>Homes shown</span><b>${shown.length}</b></div>
           <div class="row"><span>Average use per home</span><b>${d3.format(".1f")(d3.mean(shown, d => d.p.kwh))} kWh/day</b></div>`);
         return;
       }
       el.html(`<div class="eyebrow"><span>Home ${ring.home}</span><span style="color:${multiColor(ring.routine)}">● ${multiName(ring.routine)}</span></div>
-        <div class="big">${d3.format(".1f")(ring.p.kwh)} <span style="font-size:18px;color:#aab3c2">kWh/day</span></div>
+        <div class="big">${d3.format(".1f")(ring.p.kwh)} <span style="font-size:18px;color:#667085">kWh/day</span></div>
         <div class="row"><span>Busiest hour (${season})</span><b>${hourText(d3.maxIndex(ring.p.wh))}</b></div>
         <div class="row"><span>Share of use 5–8 pm</span><b>${d3.format(".0%")(d3.sum(ring.p.wh.slice(17, 20)) / d3.sum(ring.p.wh))}</b></div>
         <div class="row"><span>Days on its main routine</span><b>${d3.format(".0%")(ring.share)} of ${ring.kept}</b></div>`);
