@@ -260,6 +260,12 @@
     #area-detail dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 14px 0 0; }
     #area-detail dt { color: #667085; }
     #area-detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    /* section 5: robustness */
+    #multi-curve, #multi-effect, #multi-run { overflow-x: auto; }
+    #multi-curve svg { min-width: 760px; }
+    #multi-effect svg { min-width: 620px; }
+    #multi-run svg { min-width: 760px; }
+    #multi-curve .run { cursor: pointer; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 14px 0 4px; }
     .tile { border: 1px solid #e2e7ed; border-radius: 12px; padding: 12px 14px; }
     .tile .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -456,6 +462,48 @@
     </p>
   </section>
 
+  <!-- 5. Robustness: the multiverse of analysis choices (multiverse/output) -->
+  <section class="peak-panel" aria-labelledby="multi-heading">
+    <span class="step">5 · Robustness</span>
+    <h2 id="multi-heading">Do the routines hold up under other choices?</h2>
+    <p class="note">
+      Sections 1 and 2 come from one run of choices: keep days with at least 80% of readings in every hour, k = 5 groups,
+      k-means, all days, and a 5–8 pm peak. Other choices are just as reasonable, so we ran the whole analysis
+      <strong>once for every combination</strong>: coverage 70, 80 or 90% · k = 4, 5 or 6 · k-means or k-Shape ·
+      all days or weekdays only · peak = 5–8 pm or the busiest 5% of hours. That is <span id="multi-n">72</span> runs.
+      We keep all of them. Each run's groups are matched to the five routines above by the shape of their average day.
+    </p>
+    <div class="tiles" id="multi-tiles"></div>
+
+    <h3 class="solar-sub">Leverage of one routine in every run</h3>
+    <p class="note" style="margin-top:0">
+      Each dot is one run, sorted by the routine's leverage. The ticks below show that run's choices.
+      <strong>Pick a routine</strong>, <strong>hover</strong> a dot for its settings, and <strong>click</strong> it to see that run's groups.
+      The red dot is the run in sections 1 and 2.
+    </p>
+    <div class="solar-controls" id="multi-routine"></div>
+    <div id="multi-curve"></div>
+
+    <h3 class="solar-sub">Which choice moves it most?</h3>
+    <p class="note" style="margin-top:0">
+      Median leverage of the selected routine for each option, over all runs with that option.
+      A long line means that choice changes the result a lot.
+    </p>
+    <div id="multi-effect"></div>
+
+    <h3 class="solar-sub" id="multi-run-title">Groups in the selected run</h3>
+    <p class="note" style="margin-top:0" id="multi-run-note"></p>
+    <div id="multi-run"></div>
+
+    <p class="note">
+      Leverage = share of peak energy ÷ share of all energy. "Busiest 5% of hours": every (day, hour) is ranked by the mean use
+      per home, and the top 5% count as peak. k-Shape compares shapes after shifting them in time, so it can group an early
+      and a late evening together. Matching uses the Hungarian method on the distance between average days; with k = 6 one
+      group stays unmatched, and with k = 4 one routine has no match. Agreement (ARI) compares a run's grouping with the
+      reference on the days both runs keep: 1 is the same grouping, 0 is no better than chance.
+    </p>
+  </section>
+
   <div class="tip" id="tip" hidden></div>
 
   <script>
@@ -466,6 +514,8 @@
     const SOLAR_HOMES = "../../../solar/output/home_year.csv";
     const SOLAR_MONTHS = "../../../solar/output/home_month.csv";
     const SOLAR_AREAS = "../../../solar/output/area_summary.csv";
+    const MULTI_RUNS = "../../../multiverse/output/runs.csv";
+    const MULTI_ROUTINES = "../../../multiverse/output/routines.csv";
 
     // These names describe this particular k = 5 clustering (same as viz1.html).
     const routines = {
@@ -517,6 +567,10 @@
       startSolar().catch(error => {
         console.error(error);
         d3.select("#area-detail").text(`Could not load the solar data: ${error.message}`);
+      });
+      startMultiverse().catch(error => {
+        console.error(error);
+        d3.select("#multi-curve").text(`Could not load the multiverse data: ${error.message}`);
       });
       await startAppliances();
     }
@@ -1378,6 +1432,201 @@
             .attr("font-weight", b.opacity === 1 ? 700 : 400).text(percent(b.v));
         });
       });
+    }
+
+    // ---------- 5. Robustness: the multiverse ----------
+    // reference routine names in multiverse/output/routines.csv -> cluster ids above
+    const MULTI_IDS = { "Mid-morning": 0, "Late-evening": 1, "Steady / daytime": 2, "Early-evening": 3, "Sharp morning": 4 };
+    const MULTI_CHOICES = [
+      { key: "coverage", label: "Coverage", options: [0.7, 0.8, 0.9], text: v => `${Math.round(v * 100)}%` },
+      { key: "k", label: "Groups", options: [4, 5, 6], text: v => `k = ${v}` },
+      { key: "algorithm", label: "Algorithm", options: ["kmeans", "kshape"], text: v => v === "kmeans" ? "k-means" : "k-Shape" },
+      { key: "days", label: "Days", options: ["all", "weekdays"], text: v => v === "all" ? "all days" : "weekdays" },
+      { key: "peak", label: "Peak", options: ["fixed", "top5"], text: v => v === "fixed" ? "5–8 pm" : "busiest 5%" }
+    ];
+    const multi = { runs: [], routines: [], byRun: new Map(), routine: "Early-evening", run: null, reference: null };
+    const multiColor = name => name in MULTI_IDS ? routines[MULTI_IDS[name]].color : "#9aa5ae";
+    const multiName = name => name in MULTI_IDS ? routines[MULTI_IDS[name]].name : "Unmatched group";
+    const runText = r => MULTI_CHOICES.map(c => c.text(r[c.key])).join(" · ");
+    const lev = d3.format(".2f");
+    const HOUR_COLS = d3.range(24).map(h => `p${String(h).padStart(2, "0")}`);
+
+    async function startMultiverse() {
+      const [runs, rows] = await Promise.all([d3.csv(MULTI_RUNS, d3.autoType), d3.csv(MULTI_ROUTINES, d3.autoType)]);
+      runs.forEach(r => { r.is_reference = String(r.is_reference) === "True"; });
+      multi.runs = runs;
+      multi.routines = rows;
+      multi.byRun = d3.group(rows, d => d.run_id);
+      multi.reference = runs.find(r => r.is_reference);
+      multi.run = multi.reference.run_id;
+      d3.select("#multi-n").text(runs.length);
+
+      const div = d3.select("#multi-routine").append("div").attr("class", "group");
+      div.append("span").attr("class", "note").style("font-weight", 600).style("color", "#263238").text("Routine");
+      div.selectAll("button").data(Object.keys(MULTI_IDS)).join("button").attr("type", "button").text(multiName)
+        .on("click", (event, v) => { multi.routine = v; drawMultiverse(); });
+      drawMultiTiles();
+      drawMultiverse();
+    }
+
+    function drawMultiverse() {
+      d3.selectAll("#multi-routine button").attr("aria-pressed", v => v === multi.routine);
+      drawMultiCurve();
+      drawMultiEffect();
+      drawMultiRun();
+    }
+
+    function drawMultiTiles() {
+      const early = multi.routines.filter(d => d.routine === "Early-evening");
+      const top = Array.from(multi.byRun.values(), rows => d3.greatest(rows, d => d.leverage));
+      const tiles = [
+        { v: `${early.filter(d => d.leverage > 1).length} of ${early.length}`,
+          l: "runs where the early-evening routine takes more than its share of the peak (leverage above 1)" },
+        { v: `×${lev(d3.min(early, d => d.leverage))}–${lev(d3.max(early, d => d.leverage))}`,
+          l: `early-evening leverage across runs (×${lev(early.find(d => d.run_id === multi.reference.run_id).leverage)} in the reference run)` },
+        { v: `${top.filter(d => d.peak_hour >= 16 && d.peak_hour <= 19).length} of ${top.length}`,
+          l: "runs where the group with the highest leverage peaks between 4 and 8 pm" },
+        { v: `${d3.format(".2f")(d3.median(multi.runs.filter(r => !r.is_reference && r.algorithm === "kmeans"), r => r.ari))} vs ` +
+            d3.format(".2f")(d3.median(multi.runs.filter(r => r.algorithm === "kshape"), r => r.ari)),
+          l: "median agreement (ARI) with the reference grouping: k-means runs vs k-Shape runs (1 = same, 0 = chance)" }
+      ];
+      d3.select("#multi-tiles").selectAll(".tile").data(tiles).join(enter => {
+        const t = enter.append("div").attr("class", "tile");
+        t.append("div").attr("class", "v");
+        t.append("div").attr("class", "l");
+        return t;
+      }).call(t => t.select(".v").text(d => d.v)).call(t => t.select(".l").text(d => d.l));
+    }
+
+    function multiTip(event, run, row) {
+      const lines = [`<div><b>${runText(run)}</b></div>`];
+      if (row) {
+        lines.push(`<div><span>${multiName(row.routine)} leverage</span><b>×${lev(row.leverage)}</b></div>`);
+        lines.push(`<div><span>Share of peak energy</span><span>${d3.format(".0%")(row.peak_share)}</span></div>`);
+        lines.push(`<div><span>Share of days</span><span>${d3.format(".0%")(row.days_share)}</span></div>`);
+      }
+      lines.push(`<div><span>Agreement with reference (ARI)</span><span>${d3.format(".2f")(run.ari)}</span></div>`);
+      lines.push(`<div><span>Home-days kept</span><span>${d3.format(",")(run.home_days)}</span></div>`);
+      if (run.is_reference) lines.push(`<div class="muted"><span>reference run (sections 1 and 2)</span></div>`);
+      const tip = document.getElementById("tip");
+      tip.innerHTML = lines.join("");
+      tip.hidden = false;
+      const left = event.clientX + 16 + tip.offsetWidth > window.innerWidth ? event.clientX - tip.offsetWidth - 16 : event.clientX + 16;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
+    }
+    const multiUntip = () => { document.getElementById("tip").hidden = true; };
+
+    function drawMultiCurve() {
+      const runOf = new Map(multi.runs.map(r => [r.run_id, r]));
+      const data = multi.routines.filter(d => d.routine === multi.routine)
+        .map(d => ({ row: d, run: runOf.get(d.run_id) })).sort((a, b) => a.row.leverage - b.row.leverage);
+      const missing = multi.runs.length - data.length;
+      const width = 1000, left = 150, right = 20, curveH = 230, rowH = 14, gap = 8;
+      const stripTop = curveH + 30;
+      const rows = MULTI_CHOICES.flatMap((c, i) => c.options.map(o => ({ c, o, group: i })));
+      const height = stripTop + rows.length * rowH + MULTI_CHOICES.length * gap + 10;
+      const x = d3.scaleBand().domain(data.map(d => d.run.run_id)).range([left, width - right]).padding(0.2);
+      const ext = d3.extent(data, d => d.row.leverage);
+      const y = d3.scaleLinear().domain([Math.min(ext[0], 0.9) - 0.05, Math.max(ext[1], 1.1) + 0.05]).nice().range([curveH, 14]);
+      const rowY = (r, i) => stripTop + i * rowH + r.group * gap;
+
+      const svg = d3.select("#multi-curve").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${height}`);
+      svg.selectAll("*").remove();
+      svg.append("g").attr("transform", `translate(${left},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(v => `×${v}`))
+        .call(g => g.select(".domain").remove()).selectAll("text").attr("font-size", 12);
+      svg.append("text").attr("x", 12).attr("y", 12).attr("font-size", 12).attr("fill", "#667085").text("Leverage");
+      svg.append("line").attr("x1", left).attr("x2", width - right).attr("y1", y(1)).attr("y2", y(1))
+        .attr("stroke", "#9aa5ae").attr("stroke-dasharray", "4 4");
+      svg.append("text").attr("x", width - right).attr("y", y(1) - 5).attr("text-anchor", "end").attr("font-size", 12)
+        .attr("fill", "#667085").text("fair share (×1)");
+      if (missing) {
+        svg.append("text").attr("x", left + 6).attr("y", 14).attr("font-size", 12).attr("fill", "#667085")
+          .text(`${missing} of ${multi.runs.length} runs have no group matched to this routine`);
+      }
+
+      svg.append("g").selectAll("text").data(rows).join("text").attr("x", left - 10).attr("y", (r, i) => rowY(r, i) + 10)
+        .attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#263238")
+        .text(r => r.o === r.c.options[0] ? `${r.c.label}: ${r.c.text(r.o)}` : r.c.text(r.o));
+
+      const run = svg.append("g").selectAll("g").data(data).join("g").attr("class", "run")
+        .on("mousemove", (event, d) => multiTip(event, d.run, d.row)).on("mouseleave", multiUntip)
+        .on("click", (event, d) => { multi.run = d.run.run_id; drawMultiverse(); });
+      run.append("rect").attr("x", d => x(d.run.run_id) - 1).attr("width", x.bandwidth() + 2).attr("y", 8)
+        .attr("height", height - 12).attr("rx", 3)
+        .attr("fill", d => d.run.run_id === multi.run ? "#e8eef3" : "transparent");
+      run.append("circle").attr("cx", d => x(d.run.run_id) + x.bandwidth() / 2).attr("cy", d => y(d.row.leverage))
+        .attr("r", d => d.run.is_reference ? 6 : 4.5)
+        .attr("fill", d => d.run.is_reference ? "#d0362b" : multiColor(multi.routine))
+        .attr("stroke", d => d.run.run_id === multi.run ? "#263238" : "white").attr("stroke-width", 1.5);
+      run.selectAll(".tick-mark").data(d => rows.map((r, i) => ({ d, r, i })).filter(t => String(t.d.run[t.r.c.key]) === String(t.r.o)))
+        .join("rect").attr("class", "tick-mark").attr("x", t => x(t.d.run.run_id)).attr("width", x.bandwidth())
+        .attr("y", t => rowY(t.r, t.i) + 2).attr("height", rowH - 4).attr("rx", 1.5)
+        .attr("fill", t => t.d.run.is_reference ? "#d0362b" : "#263238");
+    }
+
+    function drawMultiEffect() {
+      const rows = multi.routines.filter(d => d.routine === multi.routine);
+      const runOf = new Map(multi.runs.map(r => [r.run_id, r]));
+      const data = MULTI_CHOICES.map(c => ({
+        c, points: c.options.map(o => ({ o, v: d3.median(rows.filter(d => String(runOf.get(d.run_id)[c.key]) === String(o)), d => d.leverage) }))
+          .filter(p => p.v != null)
+      }));
+      const width = 1000, left = 110, right = 330, rowH = 40, height = data.length * rowH + 30;
+      const all = data.flatMap(d => d.points.map(p => p.v));
+      const x = d3.scaleLinear().domain([d3.min(all) - 0.05, d3.max(all) + 0.05]).nice().range([left, width - right]);
+      const svg = d3.select("#multi-effect").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${height}`);
+      svg.selectAll("*").remove();
+      svg.append("g").attr("transform", `translate(0,${height - 22})`).call(d3.axisBottom(x).ticks(8).tickFormat(v => `×${lev(v)}`))
+        .call(g => g.select(".domain").remove()).selectAll("text").attr("font-size", 12);
+      const row = svg.append("g").selectAll("g").data(data).join("g").attr("transform", (d, i) => `translate(0,${i * rowH + 22})`);
+      row.append("text").attr("x", left - 14).attr("y", 4).attr("text-anchor", "end").attr("font-size", 13).attr("font-weight", 600)
+        .text(d => d.c.label);
+      row.append("line").attr("x1", d => x(d3.min(d.points, p => p.v))).attr("x2", d => x(d3.max(d.points, p => p.v)))
+        .attr("stroke", multiColor(multi.routine)).attr("stroke-width", 4).attr("stroke-linecap", "round").attr("opacity", 0.5);
+      const p = row.selectAll("g").data(d => d.points.map(pt => ({ ...pt, c: d.c }))).join("g")
+        .attr("transform", d => `translate(${x(d.v)},0)`);
+      p.append("circle").attr("r", 6).attr("fill", "white").attr("stroke", multiColor(multi.routine)).attr("stroke-width", 2.5)
+        .append("title").text(d => `${d.c.text(d.o)}: median leverage ×${lev(d.v)}`);
+      // option values as text on the right, so close dots do not hide each other's labels
+      row.append("text").attr("x", width - right + 24).attr("y", 4).attr("font-size", 12).attr("fill", "#263238")
+        .text(d => d.points.map(pt => `${d.c.text(pt.o)} ×${lev(pt.v)}`).join("   ·   "));
+    }
+
+    function drawMultiRun() {
+      const run = multi.runs.find(r => r.run_id === multi.run);
+      const rows = multi.byRun.get(multi.run).slice().sort((a, b) => b.leverage - a.leverage);
+      const ref = new Map(multi.byRun.get(multi.reference.run_id).map(d => [d.routine, d]));
+      d3.select("#multi-run-title").text(run.is_reference ? "Groups in the reference run" : "Groups in the selected run");
+      d3.select("#multi-run-note").html(`<strong>${runText(run)}</strong> · ${d3.format(",")(run.home_days)} home-days · ` +
+        `agreement with reference ${d3.format(".2f")(run.ari)}. Solid line: the group's average day (share of daily use per hour). ` +
+        `Dashed line: the routine it was matched to, in the reference run.` +
+        (run.peak === "top5" ? " The peak here is the busiest 5% of hours, not only 5–8 pm." : ""));
+      const cols = 3, panelW = 320, panelH = 170, gapX = 20, gapY = 16;
+      const width = cols * panelW + (cols - 1) * gapX, height = Math.ceil(rows.length / cols) * (panelH + gapY);
+      const ymax = d3.max(rows.concat([...ref.values()]), d => d3.max(HOUR_COLS, h => d[h]));
+      const x = d3.scaleLinear().domain([0, 23]).range([36, panelW - 10]);
+      const y = d3.scaleLinear().domain([0, ymax]).nice().range([panelH - 24, 52]);
+      const line = d3.line().x((v, i) => x(i)).y(v => y(v)).curve(d3.curveMonotoneX);
+      const svg = d3.select("#multi-run").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${height}`);
+      svg.selectAll("*").remove();
+      const panel = svg.selectAll("g.panel").data(rows).join("g").attr("class", "panel")
+        .attr("transform", (d, i) => `translate(${(i % cols) * (panelW + gapX)},${Math.floor(i / cols) * (panelH + gapY)})`);
+      panel.append("rect").attr("width", panelW).attr("height", panelH).attr("rx", 12).attr("fill", "white")
+        .attr("stroke", "#e2e7ed");
+      panel.append("rect").attr("x", x(17)).attr("width", x(20) - x(17)).attr("y", 52).attr("height", panelH - 76)
+        .attr("fill", "#f6efe0");
+      panel.append("rect").attr("width", panelW).attr("height", 4).attr("rx", 2).attr("fill", d => multiColor(d.routine));
+      panel.append("text").attr("x", 14).attr("y", 24).attr("font-size", 14).attr("font-weight", 600).text(d => multiName(d.routine));
+      panel.append("text").attr("x", 14).attr("y", 42).attr("font-size", 12).attr("fill", "#667085")
+        .text(d => `leverage ×${lev(d.leverage)} · ${d3.format(".0%")(d.days_share)} of days · peaks at ${d.peak_hour}:00`);
+      panel.append("path").attr("d", d => ref.has(d.routine) ? line(HOUR_COLS.map(h => ref.get(d.routine)[h])) : null)
+        .attr("fill", "none").attr("stroke", "#9aa5ae").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 3");
+      panel.append("path").attr("d", d => line(HOUR_COLS.map(h => d[h]))).attr("fill", "none")
+        .attr("stroke", d => multiColor(d.routine)).attr("stroke-width", 2.5);
+      panel.append("g").attr("transform", `translate(0,${panelH - 24})`)
+        .call(d3.axisBottom(x).tickValues([0, 6, 12, 17, 20, 23]).tickFormat(h => `${h}h`).tickSize(3))
+        .call(g => g.select(".domain").attr("stroke", "#d5dde4")).selectAll("text").attr("font-size", 10);
     }
 
     main().catch(error => {

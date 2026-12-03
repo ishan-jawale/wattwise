@@ -45,7 +45,9 @@ def main():
                      ('"../../../solar/output/summary.csv"', '"data/solar_summary.csv"'),
                      ('"../../../solar/output/home_year.csv"', '"data/solar_home_year.csv"'),
                      ('"../../../solar/output/home_month.csv"', '"data/solar_home_month.csv"'),
-                     ('"../../../solar/output/area_summary.csv"', '"data/solar_area_summary.csv"')]:
+                     ('"../../../solar/output/area_summary.csv"', '"data/solar_area_summary.csv"'),
+                     ('"../../../multiverse/output/runs.csv"', '"data/multi_runs.csv"'),
+                     ('"../../../multiverse/output/routines.csv"', '"data/multi_routines.csv"')]:
         assert old in page, old
         page = page.replace(old, new)
     (SITE / "index.html").write_text(page)
@@ -56,6 +58,8 @@ def main():
     slim[HOURS] = slim[HOURS].round(5)
     slim.to_csv(SITE / "data" / "homeday_profiles_clustered.csv", index=False)
     shutil.copy(CLUSTER_DATA / "cluster_peak_summary.csv", SITE / "data")
+    shutil.copy("multiverse/output/runs.csv", SITE / "data" / "multi_runs.csv")
+    shutil.copy("multiverse/output/routines.csv", SITE / "data" / "multi_routines.csv")
     # the page shows calibrated solar and batteries of 0 or 5 kWh only
     for name in ["summary", "home_year", "home_month", "area_summary"]:
         solar = pd.read_csv(f"solar/output/{name}.csv")
