@@ -555,11 +555,12 @@
 
     <h3 class="solar-sub">Which days does the run keep?</h3>
     <p class="note" style="margin-top:0">
-      Coverage calendar: one row per home, one column per day. A coloured cell is a day the selected run keeps, in the colour of
-      the routine its group was matched to. A grey cell was recorded but dropped (missing hours, coverage below the run's
-      threshold, a weekend in a weekdays run, or a clock-change day). <strong>Hover</strong> a cell for the reason.
+      Coverage calendar: one row per home, one column per day, homes sorted by the day they joined. By default a dark cell is a
+      day the selected run keeps and a grey cell a day it drops (missing hours, coverage below the run's threshold, a weekend in a
+      weekdays run, or a clock-change day). <strong>Pick a routine</strong> to colour only the days in that routine, for example
+      to see the early-evening days gather in winter. <strong>Hover</strong> a cell for the reason.
     </p>
-    <div class="map-key" id="cal-key"></div>
+    <div class="clock-chips" id="cal-key" role="group" aria-label="Colour the calendar" style="margin-bottom:8px"></div>
     <div id="cal-wrap" style="position:relative">
       <svg id="cal-axis"></svg>
       <canvas id="cal-canvas" aria-label="Coverage calendar of the kept home-days"></canvas>
@@ -1753,7 +1754,7 @@
 
     // ---- coverage calendar: which home-days the selected run keeps ----
     const cal = { days: [], labels: new Map(), first: null, homes: [], rowOf: new Map(), at: new Map(), homeRange: new Map(),
-      left: 46, rowH: 2, dayW: 0 };
+      left: 46, rowH: 2, dayW: 0, focus: null };
 
     function startCalendar(days, text) {
       const lines = text.trim().split("\n");
@@ -1778,13 +1779,11 @@
         .selectAll("text").attr("font-size", 10);
       canvas.addEventListener("mousemove", calHover);
       canvas.addEventListener("mouseleave", multiUntip);
-      const key = d3.select("#cal-key");
-      Object.keys(MULTI_IDS).concat(["unmatched"]).forEach(name => {
-        key.append("span").attr("class", "dot-key").style("border-radius", "2px").style("background", multiColor(name));
-        key.append("span").text(multiName(name));
-      });
-      key.append("span").attr("class", "dot-key").style("border-radius", "2px").style("background", "#d5dde4");
-      key.append("span").text("recorded, not kept");
+      const options = [null].concat(Object.keys(MULTI_IDS), ["unmatched"]);
+      d3.select("#cal-key").selectAll("button").data(options).join("button").attr("type", "button")
+        .html(r => r === null ? `<i style="background:#3d5466"></i>Kept or dropped`
+          : `<i style="background:${multiColor(r)}"></i>${multiName(r)}`)
+        .on("click", (event, r) => { cal.focus = r; drawCalendar(); });
     }
 
     function calRun() {
@@ -1802,12 +1801,16 @@
       canvas.height = cal.homes.length * cal.rowH * ratio;
       const ctx = canvas.getContext("2d");
       ctx.scale(ratio, ratio);
-      const colorOf = new Map(Array.from(name, ([c, r]) => [c, multiColor(r)]));
-      let kept = 0;
+      // kept/dropped view: one dark colour for kept days. Routine view: only that routine's days in colour.
+      const colorOf = new Map(Array.from(name, ([c, r]) => [c, cal.focus === null ? "#3d5466"
+        : r === cal.focus ? multiColor(r) : "#c9d3dc"]));
+      const dropped = cal.focus === null ? "#dfe5ea" : "#eef1f4";
+      let kept = 0, inFocus = 0;
       cal.days.forEach((d, i) => {
         const c = s[i];
         if (c !== ".") kept++;
-        ctx.fillStyle = c === "." ? "#d5dde4" : colorOf.get(c);
+        if (c !== "." && name.get(c) === cal.focus) inFocus++;
+        ctx.fillStyle = c === "." ? dropped : colorOf.get(c);
         ctx.fillRect(cal.left + d.day * cal.dayW, cal.rowOf.get(d.homeid) * cal.rowH, Math.max(cal.dayW, 1), cal.rowH);
       });
       ctx.fillStyle = "#667085";
@@ -1816,8 +1819,10 @@
       ctx.fillText("by start", 0, 22);
       const run = multi.runs.find(r => r.run_id === multi.run);
       d3.select("#cal-note").html(`<strong>${runText(run)}</strong> keeps ${d3.format(",")(kept)} of ` +
-        `${d3.format(",")(cal.days.length)} recorded home-days (${d3.format(".0%")(kept / cal.days.length)}), from ${run.homes} homes. ` +
-        "Homes are sorted by the day they joined the study.");
+        `${d3.format(",")(cal.days.length)} recorded home-days (${d3.format(".0%")(kept / cal.days.length)}), from ${run.homes} homes.` +
+        (cal.focus === null ? "" : ` ${d3.format(",")(inFocus)} of the kept days (${d3.format(".0%")(inFocus / kept)}) are in the ${multiName(cal.focus).toLowerCase()} routine.`));
+      d3.selectAll("#cal-key button").attr("aria-pressed", r => r === cal.focus)
+        .style("display", r => r === null || name.size === 0 || Array.from(name.values()).includes(r) ? null : "none");
     }
 
     function calHover(event) {
