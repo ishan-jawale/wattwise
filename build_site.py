@@ -47,7 +47,9 @@ def main():
                      ('"../../../solar/output/home_month.csv"', '"data/solar_home_month.csv"'),
                      ('"../../../solar/output/area_summary.csv"', '"data/solar_area_summary.csv"'),
                      ('"../../../multiverse/output/runs.csv"', '"data/multi_runs.csv"'),
-                     ('"../../../multiverse/output/routines.csv"', '"data/multi_routines.csv"')]:
+                     ('"../../../multiverse/output/routines.csv"', '"data/multi_routines.csv"'),
+                     ('"../../../multiverse/output/calendar_days.csv"', '"data/calendar_days.csv"'),
+                     ('"../../../multiverse/output/calendar_labels.txt"', '"data/calendar_labels.txt"')]:
         assert old in page, old
         page = page.replace(old, new)
     (SITE / "index.html").write_text(page)
@@ -60,6 +62,8 @@ def main():
     shutil.copy(CLUSTER_DATA / "cluster_peak_summary.csv", SITE / "data")
     shutil.copy("multiverse/output/runs.csv", SITE / "data" / "multi_runs.csv")
     shutil.copy("multiverse/output/routines.csv", SITE / "data" / "multi_routines.csv")
+    shutil.copy("multiverse/output/calendar_days.csv", SITE / "data")
+    shutil.copy("multiverse/output/calendar_labels.txt", SITE / "data")
     # the page shows calibrated solar and batteries of 0 or 5 kWh only
     for name in ["summary", "home_year", "home_month", "area_summary"]:
         solar = pd.read_csv(f"solar/output/{name}.csv")

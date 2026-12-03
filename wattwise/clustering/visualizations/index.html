@@ -260,12 +260,19 @@
     #area-detail dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 14px 0 0; }
     #area-detail dt { color: #667085; }
     #area-detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    /* section 5: robustness */
+    /* section 5: robustness, and its links into sections 1 and 2 */
+    .run-banner { font-size: 14px; color: #263238; background: #eef3f6; border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; }
+    .run-banner:empty { display: none; }
+    .run-banner button { margin-left: 8px; font-size: 13px; padding: 2px 10px; }
+    .card .run-range { margin-top: 6px; }
     #multi-curve, #multi-effect, #multi-run { overflow-x: auto; }
     #multi-curve svg { min-width: 760px; }
     #multi-effect svg { min-width: 620px; }
     #multi-run svg { min-width: 760px; }
     #multi-curve .run { cursor: pointer; }
+    #cal-wrap { overflow-x: auto; }
+    #cal-axis { display: block; width: 1000px; height: 22px; overflow: visible; }
+    #cal-canvas { display: block; width: 1000px; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 14px 0 4px; }
     .tile { border: 1px solid #e2e7ed; border-radius: 12px; padding: 12px 14px; }
     .tile .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -296,6 +303,7 @@
   <section style="margin-top:28px">
     <span class="step">1 · Daily routines</span>
     <h2 style="margin:0;font-size:26px">Daily routines found</h2>
+    <p class="run-banner"></p>
     <p class="note">
       <span class="peak-key"></span>
       Shaded region: 5–8 pm · UK local time
@@ -312,6 +320,7 @@
   <section class="peak-panel" aria-labelledby="peak-heading">
     <span class="step">2 · Peak leverage</span>
     <h2 id="peak-heading">Who drives the peak?</h2>
+    <p class="run-banner"></p>
     <p class="note">
       Each routine’s share of total electricity use, compared with its share
       during the 5–8 pm peak window. <strong>Select a routine</strong> to step through its days in the home view below.
@@ -495,6 +504,19 @@
     <p class="note" style="margin-top:0" id="multi-run-note"></p>
     <div id="multi-run"></div>
 
+    <h3 class="solar-sub">Which days does the run keep?</h3>
+    <p class="note" style="margin-top:0">
+      Coverage calendar: one row per home, one column per day. A coloured cell is a day the selected run keeps, in the colour of
+      the routine its group was matched to. A grey cell was recorded but dropped (missing hours, coverage below the run's
+      threshold, a weekend in a weekdays run, or a clock-change day). <strong>Hover</strong> a cell for the reason.
+    </p>
+    <div class="map-key" id="cal-key"></div>
+    <div id="cal-wrap" style="position:relative">
+      <svg id="cal-axis"></svg>
+      <canvas id="cal-canvas" aria-label="Coverage calendar of the kept home-days"></canvas>
+    </div>
+    <p class="note" id="cal-note"></p>
+
     <p class="note">
       Leverage = share of peak energy ÷ share of all energy. "Busiest 5% of hours": every (day, hour) is ranked by the mean use
       per home, and the top 5% count as peak. k-Shape compares shapes after shifting them in time, so it can group an early
@@ -516,6 +538,8 @@
     const SOLAR_AREAS = "../../../solar/output/area_summary.csv";
     const MULTI_RUNS = "../../../multiverse/output/runs.csv";
     const MULTI_ROUTINES = "../../../multiverse/output/routines.csv";
+    const CAL_DAYS = "../../../multiverse/output/calendar_days.csv";
+    const CAL_LABELS = "../../../multiverse/output/calendar_labels.txt";
 
     // These names describe this particular k = 5 clustering (same as viz1.html).
     const routines = {
@@ -607,7 +631,8 @@
 
       clusters.forEach(cluster => {
         const routine = routines[cluster.id];
-        const card = d3.select("#cards").append("article").attr("class", "card").style("--color", routine.color);
+        const card = d3.select("#cards").append("article").attr("class", "card").attr("data-id", cluster.id)
+          .style("--color", routine.color);
         const title = card.append("h2").text(routine.name);
         if (state.evening.has(cluster.id)) {
           title.append("span").attr("class", "badge")
@@ -628,6 +653,7 @@
         svg.append("path").datum(cluster.hours).attr("d", band).attr("fill", routine.color).attr("opacity", 0.18);
         svg.append("path").datum(cluster.hours).attr("d", line).attr("fill", "none").attr("stroke", routine.color)
           .attr("stroke-width", 3).attr("stroke-linejoin", "round");
+        svg.append("g").attr("class", "run-overlay");  // the run picked in section 5, drawn by linkRun()
         svg.selectAll("circle").data(cluster.hours).join("circle")
           .attr("cx", d => x(d.hour + 0.5)).attr("cy", d => y(d.mean)).attr("r", 8).attr("fill", "transparent")
           .append("title")
@@ -639,7 +665,9 @@
         share.append("span").text(" of estimated consumption");
         card.append("div").attr("class", "note")
           .text(`${d3.format(",")(cluster.count)} home-days · ${d3.format(".1%")(cluster.count / data.length)} of retained days`);
+        card.append("div").attr("class", "note run-range");
       });
+      state.cardLine = d3.line().x((v, i) => x(i + 0.5)).y(v => y(v));
     }
 
     // ---------- 2. Who drives the peak? (cluster_peak_summary.csv) ----------
@@ -650,6 +678,7 @@
       const multiplier = d3.format(".2f");
       const largestShare = d3.max(data, d => Math.max(d.useShare, d.peakShare));
       const x = d3.scaleLinear().domain([0, largestShare * 1.1]).nice().range([310, 840]);
+      state.peakX = x;
 
       const svg = d3.select("#peak-chart").append("svg").attr("viewBox", `0 0 ${width} ${height}`)
         .attr("role", "img").attr("aria-label", "Each routine’s share of total and peak electricity use");
@@ -694,6 +723,7 @@
         row.append("text").attr("x", 1045).attr("y", 55).attr("text-anchor", "end").attr("font-size", 28)
           .attr("font-weight", 700).attr("fill", routine.leverage > 1 ? routine.color : "#667085")
           .text(`×${multiplier(routine.leverage)}`);
+        row.append("g").attr("class", "run-marks");  // inter-run range and the run picked in section 5
       });
       paintFocus();
     }
@@ -1452,7 +1482,9 @@
     const HOUR_COLS = d3.range(24).map(h => `p${String(h).padStart(2, "0")}`);
 
     async function startMultiverse() {
-      const [runs, rows] = await Promise.all([d3.csv(MULTI_RUNS, d3.autoType), d3.csv(MULTI_ROUTINES, d3.autoType)]);
+      const [runs, rows, calDays, calText] = await Promise.all([d3.csv(MULTI_RUNS, d3.autoType),
+        d3.csv(MULTI_ROUTINES, d3.autoType), d3.csv(CAL_DAYS, d3.autoType), d3.text(CAL_LABELS)]);
+      startCalendar(calDays, calText);
       runs.forEach(r => { r.is_reference = String(r.is_reference) === "True"; });
       multi.runs = runs;
       multi.routines = rows;
@@ -1474,6 +1506,8 @@
       drawMultiCurve();
       drawMultiEffect();
       drawMultiRun();
+      linkRun();
+      drawCalendar();
     }
 
     function drawMultiTiles() {
@@ -1627,6 +1661,149 @@
       panel.append("g").attr("transform", `translate(0,${panelH - 24})`)
         .call(d3.axisBottom(x).tickValues([0, 6, 12, 17, 20, 23]).tickFormat(h => `${h}h`).tickSize(3))
         .call(g => g.select(".domain").attr("stroke", "#d5dde4")).selectAll("text").attr("font-size", 10);
+    }
+
+    // ---- coverage calendar: which home-days the selected run keeps ----
+    const cal = { days: [], labels: new Map(), first: null, homes: [], rowOf: new Map(), at: new Map(),
+      left: 46, rowH: 2, dayW: 0 };
+
+    function startCalendar(days, text) {
+      const lines = text.trim().split("\n");
+      cal.first = d3.utcParse("%Y-%m-%d")(lines[0]);
+      lines.slice(1).forEach(l => { const [id, s] = l.split("\t"); cal.labels.set(id, s); });
+      cal.days = days;
+      const start = d3.rollup(days, v => d3.min(v, d => d.day), d => d.homeid);
+      cal.homes = Array.from(start.keys()).sort((a, b) => start.get(a) - start.get(b) || a - b);
+      cal.homes.forEach((h, i) => cal.rowOf.set(h, i));
+      days.forEach((d, i) => cal.at.set(`${d.homeid}|${d.day}`, i));
+      const nDays = d3.max(days, d => d.day) + 1;
+      cal.dayW = (1000 - cal.left - 4) / nDays;
+      const canvas = document.getElementById("cal-canvas");
+      canvas.style.height = `${cal.homes.length * cal.rowH}px`;
+      const axis = d3.scaleUtc().domain([cal.first, d3.utcDay.offset(cal.first, nDays)]).range([cal.left, 1000 - 4]);
+      d3.select("#cal-axis").attr("viewBox", "0 0 1000 22").append("g").attr("transform", "translate(0,20)")
+        .call(d3.axisTop(axis).ticks(d3.utcMonth.every(3)).tickFormat(d3.utcFormat("%b %y")).tickSizeOuter(0))
+        .selectAll("text").attr("font-size", 10);
+      canvas.addEventListener("mousemove", calHover);
+      canvas.addEventListener("mouseleave", multiUntip);
+      const key = d3.select("#cal-key");
+      Object.keys(MULTI_IDS).concat(["unmatched"]).forEach(name => {
+        key.append("span").attr("class", "dot-key").style("border-radius", "2px").style("background", multiColor(name));
+        key.append("span").text(multiName(name));
+      });
+      key.append("span").attr("class", "dot-key").style("border-radius", "2px").style("background", "#d5dde4");
+      key.append("span").text("recorded, not kept");
+    }
+
+    function calRun() {
+      const s = cal.labels.get(multi.run);
+      const name = new Map(multi.byRun.get(multi.run).map(d => [String(d.cluster), d.routine]));
+      return { s, name };
+    }
+
+    function drawCalendar() {
+      if (!cal.days.length) return;
+      const { s, name } = calRun();
+      const canvas = document.getElementById("cal-canvas");
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = 1000 * ratio;
+      canvas.height = cal.homes.length * cal.rowH * ratio;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(ratio, ratio);
+      const colorOf = new Map(Array.from(name, ([c, r]) => [c, multiColor(r)]));
+      let kept = 0;
+      cal.days.forEach((d, i) => {
+        const c = s[i];
+        if (c !== ".") kept++;
+        ctx.fillStyle = c === "." ? "#d5dde4" : colorOf.get(c);
+        ctx.fillRect(cal.left + d.day * cal.dayW, cal.rowOf.get(d.homeid) * cal.rowH, Math.max(cal.dayW, 1), cal.rowH);
+      });
+      ctx.fillStyle = "#667085";
+      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillText(`${cal.homes.length} homes`, 0, 10);
+      ctx.fillText("by start", 0, 22);
+      const run = multi.runs.find(r => r.run_id === multi.run);
+      d3.select("#cal-note").html(`<strong>${runText(run)}</strong> keeps ${d3.format(",")(kept)} of ` +
+        `${d3.format(",")(cal.days.length)} recorded home-days (${d3.format(".0%")(kept / cal.days.length)}), from ${run.homes} homes. ` +
+        "Homes are sorted by the day they joined the study.");
+    }
+
+    function calHover(event) {
+      const box = event.target.getBoundingClientRect();
+      const row = Math.floor((event.clientY - box.top) / cal.rowH);
+      const day = Math.floor((event.clientX - box.left - cal.left) / cal.dayW);
+      const home = cal.homes[row];
+      const i = cal.at.get(`${home}|${day}`);
+      if (home === undefined || i === undefined) { multiUntip(); return; }
+      const d = cal.days[i];
+      const run = multi.runs.find(r => r.run_id === multi.run);
+      const { s, name } = calRun();
+      const date = d3.utcDay.offset(cal.first, d.day);
+      const weekend = [0, 6].includes(date.getUTCDay());
+      let status;
+      if (s[i] !== ".") status = `kept · ${multiName(name.get(s[i]))}`;
+      else if (!d.complete) status = "dropped: missing clock hours";
+      else if (d.coverage < run.coverage * 100) status = `dropped: coverage ${d.coverage}% < ${Math.round(run.coverage * 100)}%`;
+      else if (run.days === "weekdays" && weekend) status = "dropped: weekend";
+      else status = "dropped: clock-change day or known server issue";
+      const lines = [`<div><b>Home ${home}</b><span>${d3.utcFormat("%a %d %b %Y")(date)}</span></div>`,
+        `<div><span>Lowest hourly coverage</span><span>${d.coverage}%</span></div>`,
+        `<div class="muted"><span>${status}</span></div>`];
+      const tip = document.getElementById("tip");
+      tip.innerHTML = lines.join("");
+      tip.hidden = false;
+      tip.style.left = `${event.clientX + 16 + tip.offsetWidth > window.innerWidth ? event.clientX - tip.offsetWidth - 16 : event.clientX + 16}px`;
+      tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
+    }
+
+    // Sections 1 and 2 show every routine's leverage range over all runs, and the run picked in
+    // section 5 (dashed line on the card, black ticks on the peak bars).
+    function linkRun() {
+      const run = multi.runs.find(r => r.run_id === multi.run);
+      const rows = multi.byRun.get(multi.run);
+      const isRef = run.is_reference;
+      const n = multi.runs.length;
+      const pctf = d3.format(".0%");
+      d3.selectAll(".run-banner").html(isRef
+        ? `Showing the reference run. Ranges are over all ${n} runs of section 5; click a run there to compare it here.`
+        : `Compared with run <b>${runText(run)}</b>: dashed lines and black ticks.` +
+          `<button type="button" class="run-reset">Back to reference</button>`);
+      d3.selectAll(".run-reset").on("click", () => { multi.run = multi.reference.run_id; drawMultiverse(); });
+
+      const lx = d3.scaleLinear().domain([0.5, 1.8]).range([905, 1045]).clamp(true);
+      Object.entries(MULTI_IDS).forEach(([name, id]) => {
+        const row = rows.find(d => d.routine === name);
+        const all = multi.routines.filter(d => d.routine === name);
+        const km = all.filter(d => d.algorithm === "kmeans");
+        const [lo, hi] = d3.extent(all, d => d.leverage);
+        const selected = isRef ? "" : row
+          ? ` <b>Selected run: ×${lev(row.leverage)}, ${pctf(row.days_share)} of days.</b>`
+          : " <b>Selected run: no matching group.</b>";
+        d3.select(`#cards .card[data-id="${id}"] .run-range`).html(
+          `Leverage over ${all.length} of ${n} runs with a match: ×${lev(lo)}–${lev(hi)} ` +
+          `(k-means runs ×${lev(d3.min(km, d => d.leverage))}–${lev(d3.max(km, d => d.leverage))}).` + selected);
+        d3.select(`#cards .card[data-id="${id}"] .run-overlay`).selectAll("path").data(!isRef && row ? [row] : []).join("path")
+          .attr("d", r => state.cardLine(HOUR_COLS.map(h => r[h]))).attr("fill", "none").attr("stroke", "#263238")
+          .attr("stroke-width", 2).attr("stroke-dasharray", "5 4");
+
+        const g = d3.select(`#peak-chart .row[data-id="${id}"] .run-marks`);
+        g.selectAll("*").remove();
+        g.append("line").attr("x1", lx(lo)).attr("x2", lx(hi)).attr("y1", 84).attr("y2", 84)
+          .attr("stroke", routines[id].color).attr("stroke-width", 4).attr("stroke-linecap", "round").attr("opacity", 0.45);
+        g.append("circle").attr("cx", lx(d3.median(all, d => d.leverage))).attr("cy", 84).attr("r", 4)
+          .attr("fill", "white").attr("stroke", routines[id].color).attr("stroke-width", 2);
+        g.append("line").attr("x1", lx(1)).attr("x2", lx(1)).attr("y1", 78).attr("y2", 90).attr("stroke", "#9aa5ae");
+        g.append("text").attr("x", 1045).attr("y", 74).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#667085")
+          .text(`${all.length} runs ×${lev(lo)}–${lev(hi)}`);
+        g.append("title").text(`${routines[id].name}: leverage over the ${all.length} runs that match it. ` +
+          `Line = range, circle = median, grey tick = ×1.`);
+        if (!isRef && row) {
+          const x = state.peakX, cap = v => Math.min(x(v), x.range()[1]);
+          g.append("rect").attr("x", cap(row.use_share) - 1.5).attr("y", 19).attr("width", 3).attr("height", 24).attr("fill", "#263238");
+          g.append("rect").attr("x", cap(row.peak_share) - 1.5).attr("y", 51).attr("width", 3).attr("height", 24).attr("fill", "#263238");
+          g.append("circle").attr("cx", lx(row.leverage)).attr("cy", 84).attr("r", 4).attr("fill", "#263238");
+        }
+      });
     }
 
     main().catch(error => {
