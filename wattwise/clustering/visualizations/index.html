@@ -535,7 +535,7 @@
 
     <h3 class="solar-sub">Leverage of one routine in every run</h3>
     <p class="note" style="margin-top:0">
-      Each dot is one run, sorted by the routine's leverage. The ticks below show that run's choices.
+      Each dot is one run, sorted by the routine's leverage. Filled dots are k-means runs, hollow dots k-Shape runs. The grey dots below each column show that run's settings.
       <strong>Pick a routine</strong>, <strong>hover</strong> a dot for its settings, and <strong>click</strong> it to see that run's groups.
       The red dot is the run in sections 1 and 2.
     </p>
@@ -1608,47 +1608,83 @@
       const data = multi.routines.filter(d => d.routine === multi.routine)
         .map(d => ({ row: d, run: runOf.get(d.run_id) })).sort((a, b) => a.row.leverage - b.row.leverage);
       const missing = multi.runs.length - data.length;
-      const width = 1000, left = 150, right = 20, curveH = 230, rowH = 14, gap = 8;
-      const stripTop = curveH + 30;
+      const width = 1000, left = 170, right = 20, curveH = 250, rowH = 17, gap = 10;
+      const stripTop = curveH + 34;
       const rows = MULTI_CHOICES.flatMap((c, i) => c.options.map(o => ({ c, o, group: i })));
-      const height = stripTop + rows.length * rowH + MULTI_CHOICES.length * gap + 10;
-      const x = d3.scaleBand().domain(data.map(d => d.run.run_id)).range([left, width - right]).padding(0.2);
+      const height = stripTop + rows.length * rowH + (MULTI_CHOICES.length - 1) * gap + 8;
+      const x = d3.scaleBand().domain(data.map(d => d.run.run_id)).range([left, width - right]).padding(0.15);
+      const cx = d => x(d.run.run_id) + x.bandwidth() / 2;
       const ext = d3.extent(data, d => d.row.leverage);
-      const y = d3.scaleLinear().domain([Math.min(ext[0], 0.9) - 0.05, Math.max(ext[1], 1.1) + 0.05]).nice().range([curveH, 14]);
+      const y = d3.scaleLinear().domain([Math.min(ext[0], 0.9) - 0.05, Math.max(ext[1], 1.1) + 0.05]).nice().range([curveH, 30]);
       const rowY = (r, i) => stripTop + i * rowH + r.group * gap;
+      const color = multiColor(multi.routine);
 
       const svg = d3.select("#multi-curve").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${height}`);
       svg.selectAll("*").remove();
-      svg.append("g").attr("transform", `translate(${left},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(v => `×${v}`))
-        .call(g => g.select(".domain").remove()).selectAll("text").attr("font-size", 12);
-      svg.append("text").attr("x", 12).attr("y", 12).attr("font-size", 12).attr("fill", "#667085").text("Leverage");
-      svg.append("line").attr("x1", left).attr("x2", width - right).attr("y1", y(1)).attr("y2", y(1))
-        .attr("stroke", "#9aa5ae").attr("stroke-dasharray", "4 4");
-      svg.append("text").attr("x", width - right).attr("y", y(1) - 5).attr("text-anchor", "end").attr("font-size", 12)
-        .attr("fill", "#667085").text("fair share (×1)");
+
+      // top line: axis title, legend for the two algorithms, and the unmatched-runs note
+      svg.append("text").attr("x", 12).attr("y", 14).attr("font-size", 12).attr("font-weight", 600).attr("fill", "#263238").text("Leverage");
+      const key = svg.append("g").attr("transform", `translate(${left + 6},14)`).attr("font-size", 12).attr("fill", "#263238");
+      key.append("circle").attr("cx", 0).attr("cy", -4).attr("r", 4.5).attr("fill", color);
+      key.append("text").attr("x", 10).attr("y", 0).text("k-means run");
+      key.append("circle").attr("cx", 100).attr("cy", -4).attr("r", 4).attr("fill", "white").attr("stroke", color).attr("stroke-width", 1.8);
+      key.append("text").attr("x", 110).attr("y", 0).text("k-Shape run");
+      key.append("circle").attr("cx", 202).attr("cy", -4).attr("r", 5.5).attr("fill", "#d0362b");
+      key.append("text").attr("x", 212).attr("y", 0).text("reference run");
       if (missing) {
-        svg.append("text").attr("x", left + 6).attr("y", 14).attr("font-size", 12).attr("fill", "#667085")
+        svg.append("text").attr("x", width - right).attr("y", 14).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#667085")
           .text(`${missing} of ${multi.runs.length} runs have no group matched to this routine`);
       }
 
-      svg.append("g").selectAll("text").data(rows).join("text").attr("x", left - 10).attr("y", (r, i) => rowY(r, i) + 10)
-        .attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#263238")
-        .text(r => r.o === r.c.options[0] ? `${r.c.label}: ${r.c.text(r.o)}` : r.c.text(r.o));
+      // light bands behind each choice in the strip, so the rows read as groups
+      MULTI_CHOICES.forEach((c, gi) => {
+        const first = rows.findIndex(r => r.group === gi);
+        const top = rowY(rows[first], first) - 3, h = c.options.length * rowH + 6;
+        if (gi % 2 === 0) svg.append("rect").attr("x", 6).attr("y", top).attr("width", width - 6).attr("height", h)
+          .attr("rx", 4).attr("fill", "#f4f7f9");
+        svg.append("text").attr("x", 14).attr("y", top + h / 2 + 4).attr("font-size", 12).attr("font-weight", 600)
+          .attr("fill", "#263238").text(c.label);
+      });
+      svg.append("text").attr("x", 14).attr("y", stripTop - 12).attr("font-size", 12).attr("fill", "#667085")
+        .text("Settings of each run (one column per run)");
 
-      const run = svg.append("g").selectAll("g").data(data).join("g").attr("class", "run")
-        .on("mousemove", (event, d) => multiTip(event, d.run, d.row)).on("mouseleave", multiUntip)
+      const run = svg.append("g").selectAll("g").data(data).join("g").attr("class", "run").style("cursor", "pointer")
+        .on("mousemove", (event, d) => multiTip(event, d.run, d.row))
+        .on("mouseenter", function (event, d) { if (d.run.run_id !== multi.run) d3.select(this).select(".col").attr("fill", "rgba(38,50,56,.05)"); })
+        .on("mouseleave", function (event, d) {
+          multiUntip();
+          d3.select(this).select(".col").attr("fill", d.run.run_id === multi.run ? "rgba(38,50,56,.09)" : "transparent");
+        })
         .on("click", (event, d) => { multi.run = d.run.run_id; drawMultiverse(); });
-      run.append("rect").attr("x", d => x(d.run.run_id) - 1).attr("width", x.bandwidth() + 2).attr("y", 8)
-        .attr("height", height - 12).attr("rx", 3)
-        .attr("fill", d => d.run.run_id === multi.run ? "#e8eef3" : "transparent");
-      run.append("circle").attr("cx", d => x(d.run.run_id) + x.bandwidth() / 2).attr("cy", d => y(d.row.leverage))
+      run.append("rect").attr("class", "col").attr("x", d => x(d.run.run_id) - 1).attr("width", x.bandwidth() + 2).attr("y", 24)
+        .attr("height", height - 28).attr("rx", 3)
+        .attr("fill", d => d.run.run_id === multi.run ? "rgba(38,50,56,.09)" : "transparent");
+
+      // option labels and faint guide lines (drawn after the columns, under the marks)
+      const guide = svg.append("g");
+      guide.selectAll("line").data(rows).join("line").attr("x1", left).attr("x2", width - right)
+        .attr("y1", (r, i) => rowY(r, i) + rowH / 2).attr("y2", (r, i) => rowY(r, i) + rowH / 2).attr("stroke", "#e2e7ed");
+      guide.selectAll("text").data(rows).join("text").attr("x", left - 10).attr("y", (r, i) => rowY(r, i) + rowH / 2 + 4)
+        .attr("text-anchor", "end").attr("font-size", 11.5).attr("fill", "#667085").text(r => r.c.text(r.o));
+
+      svg.append("g").attr("transform", `translate(${left},0)`).call(d3.axisLeft(y).ticks(6).tickFormat(v => `×${v}`))
+        .call(g => g.select(".domain").remove()).call(g => g.selectAll("line").attr("stroke", "#c3ccd5"))
+        .selectAll("text").attr("font-size", 12).attr("fill", "#667085");
+      svg.append("line").attr("x1", left).attr("x2", width - right).attr("y1", y(1)).attr("y2", y(1))
+        .attr("stroke", "#9aa5ae").attr("stroke-dasharray", "4 4");
+      svg.append("text").attr("x", width - right).attr("y", y(1) + 16).attr("text-anchor", "end").attr("font-size", 12)
+        .attr("fill", "#667085").text("fair share (×1): above the line, the routine takes more than its share of the peak");
+
+      run.raise();
+      run.append("circle").attr("cx", cx).attr("cy", d => y(d.row.leverage))
         .attr("r", d => d.run.is_reference ? 6 : 4.5)
-        .attr("fill", d => d.run.is_reference ? "#d0362b" : multiColor(multi.routine))
-        .attr("stroke", d => d.run.run_id === multi.run ? "#263238" : "white").attr("stroke-width", 1.5);
+        .attr("fill", d => d.run.is_reference ? "#d0362b" : d.run.algorithm === "kmeans" ? color : "white")
+        .attr("stroke", d => d.run.run_id === multi.run && !d.run.is_reference ? "#263238" : d.run.is_reference ? "white" : color)
+        .attr("stroke-width", d => d.run.run_id === multi.run ? 2.2 : 1.8);
       run.selectAll(".tick-mark").data(d => rows.map((r, i) => ({ d, r, i })).filter(t => String(t.d.run[t.r.c.key]) === String(t.r.o)))
-        .join("rect").attr("class", "tick-mark").attr("x", t => x(t.d.run.run_id)).attr("width", x.bandwidth())
-        .attr("y", t => rowY(t.r, t.i) + 2).attr("height", rowH - 4).attr("rx", 1.5)
-        .attr("fill", t => t.d.run.is_reference ? "#d0362b" : "#263238");
+        .join("circle").attr("class", "tick-mark").attr("cx", t => cx(t.d)).attr("cy", t => rowY(t.r, t.i) + rowH / 2)
+        .attr("r", t => t.d.run.run_id === multi.run || t.d.run.is_reference ? 4 : 3.2)
+        .attr("fill", t => t.d.run.is_reference ? "#d0362b" : t.d.run.run_id === multi.run ? "#263238" : "#8a96a3");
     }
 
     function drawMultiEffect() {
