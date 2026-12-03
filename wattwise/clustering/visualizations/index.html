@@ -298,9 +298,8 @@
     #multi-effect svg { min-width: 620px; }
     #multi-run svg { min-width: 760px; }
     #multi-curve .run { cursor: pointer; }
-    #cal-wrap { overflow-x: auto; }
-    #cal-axis { display: block; width: 1000px; height: 22px; overflow: visible; }
-    #cal-canvas { display: block; width: 1000px; }
+    #cal-chart { overflow-x: auto; }
+    #cal-chart svg { min-width: 760px; display: block; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 14px 0 4px; }
     .tile { border: 1px solid #e2e7ed; border-radius: 12px; padding: 12px 14px; }
     .tile .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -553,18 +552,16 @@
     <p class="note" style="margin-top:0" id="multi-run-note"></p>
     <div id="multi-run"></div>
 
-    <h3 class="solar-sub">Which days does the run keep?</h3>
+    <h3 class="solar-sub">Which days does the run keep, and what routine are they?</h3>
     <p class="note" style="margin-top:0">
-      Coverage calendar: one row per home, one column per day, homes sorted by the day they joined. By default a dark cell is a
-      day the selected run keeps and a grey cell a day it drops (missing hours, coverage below the run's threshold, a weekend in a
-      weekdays run, or a clock-change day). <strong>Pick a routine</strong> to colour only the days in that routine, for example
-      to see the early-evening days gather in winter. <strong>Hover</strong> a cell for the reason.
+      Each bar is one week of the study. The coloured part counts the home-days the selected run keeps, split by routine; the grey
+      part counts days that were recorded but dropped (missing hours, low coverage, weekends in a weekdays run, clock-change days).
+      Switch to <strong>Routine mix</strong> to see each week's kept days as 100%: the early-evening share grows in winter.
+      <strong>Hover</strong> a bar for the counts and the reasons days were dropped.
     </p>
-    <div class="clock-chips" id="cal-key" role="group" aria-label="Colour the calendar" style="margin-bottom:8px"></div>
-    <div id="cal-wrap" style="position:relative">
-      <svg id="cal-axis"></svg>
-      <canvas id="cal-canvas" aria-label="Coverage calendar of the kept home-days"></canvas>
-    </div>
+    <div class="solar-controls" style="margin-top:6px"><div class="group" id="cal-mode"></div></div>
+    <div class="map-key" id="cal-key"></div>
+    <div id="cal-chart"></div>
     <p class="note" id="cal-note"></p>
 
     <p class="note">
@@ -1752,9 +1749,9 @@
         .call(g => g.select(".domain").attr("stroke", "#d5dde4")).selectAll("text").attr("font-size", 10);
     }
 
-    // ---- coverage calendar: which home-days the selected run keeps ----
-    const cal = { days: [], labels: new Map(), first: null, homes: [], rowOf: new Map(), at: new Map(), homeRange: new Map(),
-      left: 46, rowH: 2, dayW: 0, focus: null };
+    // ---- weekly coverage chart: which home-days the selected run keeps, by routine ----
+    const cal = { days: [], labels: new Map(), first: null, homeRange: new Map(), mode: "count" };
+    const CAL_DROP = ["missing hours", "coverage below threshold", "weekend (weekdays run)", "clock-change day or server issue"];
 
     function startCalendar(days, text) {
       const lines = text.trim().split("\n");
@@ -1764,26 +1761,11 @@
       days.forEach((d, i) => {
         const r = cal.homeRange.get(d.homeid);
         if (r) r[1] = i + 1; else cal.homeRange.set(d.homeid, [i, i + 1]);
+        d.week = Math.floor(d.day / 7);
+        d.weekend = [0, 6].includes(d3.utcDay.offset(cal.first, d.day).getUTCDay());
       });
-      const start = d3.rollup(days, v => d3.min(v, d => d.day), d => d.homeid);
-      cal.homes = Array.from(start.keys()).sort((a, b) => start.get(a) - start.get(b) || a - b);
-      cal.homes.forEach((h, i) => cal.rowOf.set(h, i));
-      days.forEach((d, i) => cal.at.set(`${d.homeid}|${d.day}`, i));
-      const nDays = d3.max(days, d => d.day) + 1;
-      cal.dayW = (1000 - cal.left - 4) / nDays;
-      const canvas = document.getElementById("cal-canvas");
-      canvas.style.height = `${cal.homes.length * cal.rowH}px`;
-      const axis = d3.scaleUtc().domain([cal.first, d3.utcDay.offset(cal.first, nDays)]).range([cal.left, 1000 - 4]);
-      d3.select("#cal-axis").attr("viewBox", "0 0 1000 22").append("g").attr("transform", "translate(0,20)")
-        .call(d3.axisTop(axis).ticks(d3.utcMonth.every(3)).tickFormat(d3.utcFormat("%b %y")).tickSizeOuter(0))
-        .selectAll("text").attr("font-size", 10);
-      canvas.addEventListener("mousemove", calHover);
-      canvas.addEventListener("mouseleave", multiUntip);
-      const options = [null].concat(Object.keys(MULTI_IDS), ["unmatched"]);
-      d3.select("#cal-key").selectAll("button").data(options).join("button").attr("type", "button")
-        .html(r => r === null ? `<i style="background:#3d5466"></i>Kept or dropped`
-          : `<i style="background:${multiColor(r)}"></i>${multiName(r)}`)
-        .on("click", (event, r) => { cal.focus = r; drawCalendar(); });
+      d3.select("#cal-mode").selectAll("button").data([["count", "Home-days"], ["share", "Routine mix (%)"]]).join("button")
+        .attr("type", "button").text(d => d[1]).on("click", (event, d) => { cal.mode = d[0]; drawCalendar(); });
     }
 
     function calRun() {
@@ -1792,65 +1774,97 @@
       return { s, name };
     }
 
+    function dropReason(d, run) {
+      if (!d.complete) return CAL_DROP[0];
+      if (d.coverage < run.coverage * 100) return CAL_DROP[1];
+      if (run.days === "weekdays" && d.weekend) return CAL_DROP[2];
+      return CAL_DROP[3];
+    }
+
     function drawCalendar() {
       if (!cal.days.length) return;
       const { s, name } = calRun();
-      const canvas = document.getElementById("cal-canvas");
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = 1000 * ratio;
-      canvas.height = cal.homes.length * cal.rowH * ratio;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(ratio, ratio);
-      // kept/dropped view: one dark colour for kept days. Routine view: only that routine's days in colour.
-      const colorOf = new Map(Array.from(name, ([c, r]) => [c, cal.focus === null ? "#3d5466"
-        : r === cal.focus ? multiColor(r) : "#c9d3dc"]));
-      const dropped = cal.focus === null ? "#dfe5ea" : "#eef1f4";
-      let kept = 0, inFocus = 0;
-      cal.days.forEach((d, i) => {
-        const c = s[i];
-        if (c !== ".") kept++;
-        if (c !== "." && name.get(c) === cal.focus) inFocus++;
-        ctx.fillStyle = c === "." ? dropped : colorOf.get(c);
-        ctx.fillRect(cal.left + d.day * cal.dayW, cal.rowOf.get(d.homeid) * cal.rowH, Math.max(cal.dayW, 1), cal.rowH);
-      });
-      ctx.fillStyle = "#667085";
-      ctx.font = "10px system-ui, sans-serif";
-      ctx.fillText(`${cal.homes.length} homes`, 0, 10);
-      ctx.fillText("by start", 0, 22);
       const run = multi.runs.find(r => r.run_id === multi.run);
-      d3.select("#cal-note").html(`<strong>${runText(run)}</strong> keeps ${d3.format(",")(kept)} of ` +
-        `${d3.format(",")(cal.days.length)} recorded home-days (${d3.format(".0%")(kept / cal.days.length)}), from ${run.homes} homes.` +
-        (cal.focus === null ? "" : ` ${d3.format(",")(inFocus)} of the kept days (${d3.format(".0%")(inFocus / kept)}) are in the ${multiName(cal.focus).toLowerCase()} routine.`));
-      d3.selectAll("#cal-key button").attr("aria-pressed", r => r === cal.focus)
-        .style("display", r => r === null || name.size === 0 || Array.from(name.values()).includes(r) ? null : "none");
-    }
+      const keys = Object.keys(MULTI_IDS).concat(["unmatched"]).filter(r => Array.from(name.values()).includes(r));
 
-    function calHover(event) {
-      const box = event.target.getBoundingClientRect();
-      const row = Math.floor((event.clientY - box.top) / cal.rowH);
-      const day = Math.floor((event.clientX - box.left - cal.left) / cal.dayW);
-      const home = cal.homes[row];
-      const i = cal.at.get(`${home}|${day}`);
-      if (home === undefined || i === undefined) { multiUntip(); return; }
-      const d = cal.days[i];
-      const run = multi.runs.find(r => r.run_id === multi.run);
-      const { s, name } = calRun();
-      const date = d3.utcDay.offset(cal.first, d.day);
-      const weekend = [0, 6].includes(date.getUTCDay());
-      let status;
-      if (s[i] !== ".") status = `kept · ${multiName(name.get(s[i]))}`;
-      else if (!d.complete) status = "dropped: missing clock hours";
-      else if (d.coverage < run.coverage * 100) status = `dropped: coverage ${d.coverage}% < ${Math.round(run.coverage * 100)}%`;
-      else if (run.days === "weekdays" && weekend) status = "dropped: weekend";
-      else status = "dropped: clock-change day or known server issue";
-      const lines = [`<div><b>Home ${home}</b><span>${d3.utcFormat("%a %d %b %Y")(date)}</span></div>`,
-        `<div><span>Lowest hourly coverage</span><span>${d.coverage}%</span></div>`,
-        `<div class="muted"><span>${status}</span></div>`];
-      const tip = document.getElementById("tip");
-      tip.innerHTML = lines.join("");
-      tip.hidden = false;
-      tip.style.left = `${event.clientX + 16 + tip.offsetWidth > window.innerWidth ? event.clientX - tip.offsetWidth - 16 : event.clientX + 16}px`;
-      tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
+      // count home-days per week: kept by routine, dropped by reason
+      const nWeeks = d3.max(cal.days, d => d.week) + 1;
+      const weeks = d3.range(nWeeks).map(w => {
+        const o = { week: w, start: d3.utcDay.offset(cal.first, w * 7), kept: 0, dropped: 0, reasons: {} };
+        keys.forEach(k => { o[k] = 0; });
+        CAL_DROP.forEach(k => { o.reasons[k] = 0; });
+        return o;
+      });
+      let kept = 0;
+      cal.days.forEach((d, i) => {
+        const w = weeks[d.week];
+        if (s[i] === ".") { w.dropped++; w.reasons[dropReason(d, run)]++; }
+        else { const r = name.get(s[i]); w[r]++; w.kept++; kept++; }
+      });
+      const share = cal.mode === "share";
+      const layers = share ? keys : keys.concat(["dropped"]);
+      const value = (w, k) => share ? (w.kept ? w[k] / w.kept : 0) : w[k];
+      const stack = d3.stack().keys(layers).value(value)(weeks);
+
+      const width = 1000, left = 56, right = 12, top = 26, h = 300, bottom = 26;
+      const x = d3.scaleBand().domain(weeks.map(w => w.week)).range([left, width - right]).paddingInner(0.12);
+      const y = d3.scaleLinear().domain([0, share ? 1 : d3.max(weeks, w => w.kept + w.dropped)]).nice().range([top + h, top]);
+      const fill = k => k === "dropped" ? "#d5dde4" : multiColor(k);
+
+      const svg = d3.select("#cal-chart").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${top + h + bottom}`);
+      svg.selectAll("*").remove();
+      svg.append("g").attr("transform", `translate(${left},0)`)
+        .call(d3.axisLeft(y).ticks(6).tickFormat(share ? d3.format(".0%") : d3.format(",")).tickSize(-(width - left - right)))
+        .call(g => g.select(".domain").remove())
+        .call(g => g.selectAll(".tick line").attr("stroke", "#e2e7ed"))
+        .call(g => g.selectAll("text").attr("font-size", 11).attr("fill", "#667085"));
+      svg.append("text").attr("x", 0).attr("y", 11).attr("font-size", 11).attr("fill", "#667085")
+        .text(share ? "share of kept days" : "home-days per week");
+      const months = weeks.filter((w, i) => i === 0 || w.start.getUTCMonth() !== weeks[i - 1].start.getUTCMonth());
+      svg.append("g").selectAll("text").data(months.filter(w => w.start.getUTCMonth() % 3 === 0)).join("text")
+        .attr("x", w => x(w.week)).attr("y", top + h + 18).attr("font-size", 11).attr("fill", "#667085")
+        .text(w => d3.utcFormat("%b %y")(w.start));
+      // winter bands (Dec-Feb) behind the bars, so the seasonal pattern is easy to find
+      const winter = weeks.filter(w => [11, 0, 1].includes(w.start.getUTCMonth()));
+      svg.insert("g", ":first-child").selectAll("rect").data(winter).join("rect").attr("x", w => x(w.week) - 1)
+        .attr("width", x.step()).attr("y", top).attr("height", h).attr("fill", "#eef4fa");
+      svg.append("text").attr("x", width - right).attr("y", 11).attr("text-anchor", "end").attr("font-size", 11)
+        .attr("fill", "#667085").text("light blue = winter (Dec–Feb)");
+
+      svg.append("g").selectAll("g").data(stack).join("g").attr("fill", d => fill(d.key))
+        .selectAll("rect").data(d => d).join("rect").attr("x", d => x(d.data.week)).attr("width", x.bandwidth())
+        .attr("y", d => y(d[1])).attr("height", d => Math.max(0, y(d[0]) - y(d[1])));
+
+      // hover target per week
+      svg.append("g").selectAll("rect").data(weeks).join("rect").attr("x", w => x(w.week) - 1).attr("width", x.step())
+        .attr("y", top).attr("height", h).attr("fill", "transparent")
+        .on("mouseenter", function () { d3.select(this).attr("fill", "rgba(38,50,56,.06)"); })
+        .on("mouseleave", function () { d3.select(this).attr("fill", "transparent"); multiUntip(); })
+        .on("mousemove", (event, w) => {
+          const pct = v => w.kept ? ` (${d3.format(".0%")(v / w.kept)})` : "";
+          const lines = [`<div><b>Week of ${d3.utcFormat("%d %b %Y")(w.start)}</b></div>`,
+            `<div><span>Kept home-days</span><b>${w.kept}</b></div>`]
+            .concat(keys.filter(k => w[k]).map(k => `<div><span style="color:${multiColor(k)}">● ${multiName(k)}</span><span>${w[k]}${pct(w[k])}</span></div>`))
+            .concat([`<div><span>Dropped</span><b>${w.dropped}</b></div>`])
+            .concat(CAL_DROP.filter(k => w.reasons[k]).map(k => `<div class="muted"><span>${k}</span><span>${w.reasons[k]}</span></div>`));
+          const tip = document.getElementById("tip");
+          tip.innerHTML = lines.join("");
+          tip.hidden = false;
+          tip.style.left = `${event.clientX + 16 + tip.offsetWidth > window.innerWidth ? event.clientX - tip.offsetWidth - 16 : event.clientX + 16}px`;
+          tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
+        });
+
+      const key = d3.select("#cal-key").selectAll("span.item").data(layers).join(enter => {
+        const sp = enter.append("span").attr("class", "item").style("white-space", "nowrap");
+        sp.append("span").attr("class", "dot-key").style("border-radius", "2px");
+        sp.append("span").attr("class", "t");
+        return sp;
+      });
+      key.select(".dot-key").style("background", fill);
+      key.select(".t").text(k => k === "dropped" ? "recorded, dropped" : multiName(k));
+      d3.selectAll("#cal-mode button").attr("aria-pressed", d => d[0] === cal.mode);
+      d3.select("#cal-note").html(`<strong>${runText(run)}</strong> keeps ${d3.format(",")(kept)} of ` +
+        `${d3.format(",")(cal.days.length)} recorded home-days (${d3.format(".0%")(kept / cal.days.length)}), from ${run.homes} homes.`);
     }
 
     // ---- 1b. routine clock: one ring per home, 24 hours around (canvas) ----
