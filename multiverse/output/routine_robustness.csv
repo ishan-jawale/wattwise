@@ -1,0 +1,6 @@
+routine,runs_matched,median_leverage,min_leverage,max_leverage,share_leverage_above_1,median_peak_share,median_days_share,median_match_distance,max_match_distance,match_rate,reference_leverage
+Early-evening,72,1.375,0.984,1.644,0.986,0.314,0.193,0.051,0.086,1.0,1.608
+Late-evening,72,1.043,0.763,1.213,0.708,0.199,0.184,0.058,0.086,1.0,1.006
+Sharp morning,60,0.89,0.731,1.304,0.333,0.05,0.056,0.027,0.185,0.833,0.796
+Steady / daytime,72,0.814,0.651,1.221,0.25,0.286,0.384,0.027,0.055,1.0,0.798
+Mid-morning,60,0.808,0.663,1.132,0.05,0.134,0.178,0.098,0.112,0.833,0.738

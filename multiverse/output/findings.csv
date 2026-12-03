@@ -1,0 +1,10 @@
+finding,runs_hold,runs_tested,share
+Early-evening routine is matched,72,72,1.0
+Early-evening leverage > 1,71,72,0.986
+Early-evening leverage > 1.3,36,72,0.5
+The highest-leverage cluster is the early-evening routine,51,72,0.708
+The highest-leverage cluster peaks between 16:00 and 20:00,70,72,0.972
+Some cluster has leverage > 1.3,36,72,0.5
+Steady / daytime leverage < 1,54,72,0.75
+Steady / daytime has the largest share of peak energy,30,72,0.417
+"Morning routines (Mid-morning, Sharp morning) have leverage < 1",30,48,0.625

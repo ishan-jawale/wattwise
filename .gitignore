@@ -25,3 +25,7 @@ site/
 # solar: rebuilt by solar/simulate.py, and raw mains for solar/averaging_error.py
 solar/output/days.parquet
 solar/data/mains/
+
+# multiverse: rebuilt by multiverse/run_grid.py
+multiverse/output/labels.parquet
+multiverse/run_grid.log

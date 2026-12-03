@@ -1,0 +1,7 @@
+algorithm,k,median_silhouette,min_silhouette,median_smallest_cluster_share,median_ari,min_ari
+kmeans,4,0.124,0.114,0.056,0.677,0.569
+kmeans,5,0.127,0.114,0.048,0.825,0.607
+kmeans,6,0.127,0.119,0.044,0.688,0.62
+kshape,4,-0.08,-0.088,0.133,0.01,0.003
+kshape,5,-0.083,-0.097,0.112,0.009,0.003
+kshape,6,-0.094,-0.102,0.092,0.009,0.006
