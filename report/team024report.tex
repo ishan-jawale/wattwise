@@ -1,0 +1,284 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\floatsep}{6pt}
+\setlength{\intextsep}{6pt}
+\graphicspath{{fig/}}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}\setcounter{totalnumber}{4}
+
+\title{\vspace{-2.2em}\textbf{WattWise: Which Household Routines Build the Electricity Peak?}}
+\author{Team 024 \quad CSE 6242, Georgia Tech, Fall 2026\\[2pt]
+\small Atharva Mohite, Ishan Nitin Jawale, Purav Ahya, Rithvik Mattipalli, Videh Aggarwal,\\ Yash Jignesh Desai}
+\date{\vspace{-2.4em}}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+Electricity networks are sized for the hours when many homes draw power at the same time, not for their daily totals. In
+the UK that hour band is the early evening, roughly 5 to 8 pm, when cooking, lighting and entertainment overlap. The peak
+drives network reinforcement costs and is often met by the most carbon-intensive generation. Demand response, time-of-use
+tariffs and home batteries work better when they target the days that actually cause it.
+
+WattWise asks which kinds of household days contribute more than their share to the evening peak, and whether that answer
+survives reasonable changes in how the data are analysed. We treat a home on a particular day as the unit of analysis, so a
+home can follow one routine on Monday and another on Saturday. We use the IDEAL study of 255 Scottish homes~\cite{ideal},
+and we deliver an interactive web page (\url{https://wattwise-taupe-seven.vercel.app}) for energy researchers, network
+planners and analysts who design demand-side interventions.
+
+\section{Problem Definition}
+\textbf{Plain version.} Group household days by the time of day their electricity use happens, measure how much each group
+adds to the 5 to 8 pm peak compared with its share of all use, and show how much that conclusion changes when an analyst makes
+other defensible choices.
+
+\textbf{Formal version.} For each retained home-day $i$, let $x_{i,h}$ be its estimated energy (Wh) in local hour
+$h\in\{0,\dots,23\}$ and $E_i=\sum_h x_{i,h}$. We cluster the hourly shares $s_{i,h}=x_{i,h}/E_i$ into $k$ groups, so
+daily volume does not overwhelm timing. For a routine $r$ with home-days $C_r$ and peak hours $P$ (17, 18 and 19 by
+default),
+\[
+\text{use}_r=\frac{\sum_{i\in C_r}E_i}{\sum_i E_i},\qquad
+\text{peak}_r=\frac{\sum_{i\in C_r}\sum_{h\in P}x_{i,h}}{\sum_i\sum_{h\in P}x_{i,h}},\qquad
+L_r=\frac{\text{peak}_r}{\text{use}_r}.
+\]
+Peak leverage $L_r>1$ means the routine is over-represented in the peak. The second objective is robustness: given a set
+$\mathcal{M}$ of analysis specifications (data filter, $k$, algorithm, day set, peak definition), report for each routine the
+distribution of $L_r$ over $\mathcal{M}$ and the share of specifications in which each named finding holds. Because cluster
+labels are arbitrary in each run, this requires matching clusters across runs.
+
+\section{Literature Survey}
+The IDEAL data paper~\cite{ideal} describes high-frequency mains, appliance and room data with household context, but it
+does not study which daily routines explain system peaks. Yilmaz et al.~\cite{yilmaz} and Kwac et al.~\cite{kwac} show
+that daily load shapes say more than a single average household curve, and Kwac et al.\ segment households by normalised
+hourly shapes, as we do. Rhodes et al.~\cite{rhodes} is closest to our clustering approach; its summaries come from one
+specification and do not test sensitivity to analysis choices. Chicco~\cite{chicco} documents how strongly load-pattern
+groups depend on the clustering method. k-Shape~\cite{kshape} is a strong shape-based alternative to k-means, but its shift
+invariance can hide the very peak timing we want to keep, which we test directly. Haben et al.~\cite{haben} motivate stability checks.
+
+Multiverse analysis~\cite{steegen} and specification curves~\cite{speccurve} make analyst choices visible instead of
+reporting one preferred result. Explorable multiverse papers~\cite{explorable} and Boba~\cite{boba} show how readers can
+navigate such choices, but neither addresses how to compare clusters whose labels differ between runs. We use clustering
+stability ideas~\cite{luxburg}, the adjusted Rand index~\cite{ari} and Hungarian assignment~\cite{kuhn} for that comparison.
+Calendar views of time series~\cite{vanwijk} shaped our coverage view, and Hullman et al.~\cite{hullman} informed our
+choice to show ranges inside the main views. For
+the solar extension we use PVGIS~\cite{pvgis}, calibrated to Sheffield Solar PV\_Live~\cite{pvlive}, and we follow Wright and
+Firth~\cite{wright}, who show that hourly averaging overstates on-site use of solar power.
+
+\section{Proposed Method}
+\subsection{Intuition: why this should beat the state of the art}
+Earlier load-clustering studies read conclusions off one clustering. Three ideas make our answer more useful.
+First, we cluster the \emph{shape} of each day but compute peak contribution in real Wh, so timing decides the group while
+large users still count more toward the peak. Second, we keep each home-day separate, so a household is not forced into a
+single label. Third, we run the whole pipeline under 72 specifications, match the clusters of every run to the reference
+routines, and report how far each conclusion moves. The interface shows that range next to every number.
+
+\subsection{Data pipeline and quality controls}
+The pipeline reads the IDEAL 1-second combined-mains files (15.7\,GB for 254 usable homes), drops negative and missing
+readings, averages duplicate timestamps and writes one Parquet partition per home, so interrupted runs can resume. Polars
+aggregates the readings to local (Europe/London) hourly energy in 209\,s. Missing seconds inside an hour are filled with the mean power of the seconds present, and each
+hour keeps its coverage (observed fraction of seconds). The result is 1,529,208 hourly rows and 67,019 home-days. Each home-day stores its daily Wh, the 24
+hourly shares and its lowest hourly coverage. The reference filter keeps days with all clock hours present and at least
+80\% coverage in every hour, and drops clock-change days and 17 April 2018, when the IDEAL server had a known fault. This
+leaves 33,905 home-days from 252 homes.
+
+\subsection{Reference clustering and peak leverage}
+Each retained day is a 24-dimensional vector that sums to one. The reference run uses scikit-learn k-means with $k=5$,
+20 initialisations and seed 42. We name the five centroids by the timing and spread of their main peak (Fig.~\ref{fig:routines}):
+mid-morning, late-evening, steady/daytime, early-evening and sharp morning. Group sizes are counted in home-days, but use
+and peak shares are computed from each day's own Wh, because two days with the same shape can add very different amounts to
+network demand.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{cards5}
+  \caption{The five routines of the reference run. Line: mean share of the day's use in each hour; band: middle 50\% of
+  days; shaded: 5--8 pm. The large number is each routine's share of all energy.}
+  \label{fig:routines}
+\end{figure}
+
+\subsection{Matched multiverse}
+The grid crosses five choices: minimum hourly coverage (70, 80, 90\%), $k$ (4, 5, 6), algorithm (k-means, k-Shape), days
+(all, weekdays only) and peak definition (fixed 5--8 pm, or the busiest 5\% of (date, hour) cells by mean Wh per home),
+giving $3\times3\times2\times2\times2=72$ runs. k-Shape uses tslearn on z-normalised shares with three initialisations.
+For the busiest-5\% peak, each run ranks every (date, hour) by the mean Wh per retained home and keeps the top 5\%; a
+home-day's peak energy is its energy in those cells.
+
+To compare runs, we take each cluster's mean share profile (also for k-Shape, so both algorithms are compared in the same
+space) and match it to the five reference profiles by minimum-cost Hungarian assignment on Euclidean distance~\cite{kuhn}.
+With $k=6$ one cluster stays unmatched and is reported as such; with $k=4$ one reference routine has no match. Every match
+keeps its distance, so a poor match is visible. Agreement with the reference partition is the adjusted Rand index~\cite{ari}
+on the home-days both runs keep, reported next to the number of shared days so that high agreement on a small overlap cannot
+pass as robustness. All 72 runs execute locally in parallel with joblib. We then summarise, per routine, the median and
+range of leverage, the share of runs with $L_r>1$ and the match rate; per choice, the median leverage of each option over
+all runs with that option; and, for each named finding, the share of runs in which it holds.
+
+\subsection{Interactive visualisation}
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}[b]{0.56\linewidth}\includegraphics[width=\linewidth]{peak}\caption{Share of use (grey) and of the
+  5--8 pm peak (colour), with leverage and its 72-run range.}\end{subfigure}\hfill
+  \begin{subfigure}[b]{0.30\linewidth}\includegraphics[width=\linewidth]{clock}\caption{Routine clock, winter, one ring per
+  home; orange arc = 5--8 pm.}\end{subfigure}
+  \caption{Who drives the peak.}
+  \label{fig:peak}
+\end{figure}
+The page is a static D3 v7 site that reads precomputed CSV files, so every interaction is a redraw. It has six linked views.
+\begin{itemize}
+  \item \textbf{Routine cards} (Fig.~\ref{fig:routines}) show each routine's mean day, its interquartile band and its share
+  of energy, on a common vertical scale. Each card also lists the routine's leverage range over all 72 runs.
+  \item \textbf{Peak bars} (Fig.~\ref{fig:peak}a) pair each routine's share of use with its share of the peak and print
+  the leverage, with a small strip showing its 72-run range.
+  \item \textbf{Routine clock} (Fig.~\ref{fig:peak}b) is a radial heatmap with one ring per home and 24 hourly cells
+  clockwise from midnight, scaled to each home's busiest hour. Homes are banded by their most common routine, and a highlighted
+  arc marks 5--8 pm. Readers can pick a season, hover a ring for the home's details, or isolate a routine.
+  \item \textbf{Appliance view} shows, for the 39 homes with plug sensors, the appliance stack under the whole-home load at
+  minute resolution, with room temperatures and a study-long strip coloured by each day's routine.
+  \item \textbf{Specification curve and effect chart} (Fig.~\ref{fig:spec}) sort the selected routine's leverage across all
+  72 runs, with each run's settings in a strip below, and show the median leverage of each option.
+  \item \textbf{Weekly coverage chart} stacks, for each week, the home-days the selected run keeps
+  (coloured by routine) and the days it drops (grey), with a 100\% ``routine mix'' mode. Hovering gives the reasons days were
+  dropped.
+\end{itemize}
+Clicking a run in the specification curve updates every view: dashed curves for that run appear on the routine cards, its
+leverage ticks appear on the peak bars, the clock regroups homes by that run's labels and the weekly chart recolours, with a
+banner and a ``back to reference'' button. A rooftop-solar view joins modelled hourly PV output for each home's area to its load and reports how much of
+each routine's use and peak a panel, with or without a battery, would cover.
+
+\section{Evaluation}
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.62\linewidth]{spec}\hfill
+  \includegraphics[width=0.36\linewidth]{effect}
+  \caption{Left: early-evening leverage in all 72 runs, sorted (filled = k-means, hollow = k-Shape, red = reference); the
+  strip gives each run's settings. Right: median leverage for each option of each choice.}
+  \label{fig:spec}
+\end{figure}
+\subsection{Testbed and questions}
+All experiments ran on one laptop (Apple M2, 7 worker processes) with Python 3, scikit-learn, tslearn, Polars and pandas;
+browser timing used headless Chrome. The experiments answer five questions.
+\begin{enumerate}[label=Q\arabic*.]
+  \item Which routines take more than their share of the 5--8 pm peak in the reference run?
+  \item (E1) Do these findings hold across 72 analysis specifications, and which choice moves them most?
+  \item (E2) How good and how stable are the clusters, and how does k-means compare with k-Shape?
+  \item (E3) How do the analysis and the interface scale with the number of homes?
+  \item (E4) How much of each routine's peak could rooftop solar cover?
+\end{enumerate}
+
+\subsection{Reference result (Q1)}
+The early-evening routine covers 19.0\% of home-days and 21.0\% of energy but supplies 33.8\% of 5--8 pm energy, a leverage
+of 1.61 (Fig.~\ref{fig:peak}a). Late-evening is at a fair share (1.01). Steady/daytime is the largest group (44.3\% of days)
+and supplies 34.9\% of the peak in absolute terms, but its leverage is only 0.80; the morning routines sit at 0.74 and 0.80.
+The routine clock shows the same pattern home by home: in winter the 214 homes with data put 21\% of their use into the three
+peak hours, against 12.5\% for a perfectly flat day, and their combined use peaks at 6 pm. In the 34 plug-metered homes with
+data, evening-peaker days use on average 1.48\,kWh more in 5--8 pm than the same homes' other days; laundry and dishwashers
+each account for about 12\% of that extra energy, while plug-metered kettles and cooking appliances add little (4\% and
+2\%). Most of the extra is on circuits without plug sensors.
+
+
+\subsection{E1: robustness across 72 specifications (Q2)}
+Fig.~\ref{fig:spec} shows the specification curve for the early-evening routine. It is matched in all 72 runs, and its
+leverage is above 1 in 71 of them (range 0.98--1.64, median 1.38). In the 36 k-means runs it never drops below 1.47
+(1.47--1.64; reference 1.61). The group with the highest leverage peaks between 4 and 8 pm in 70 of 72 runs. Other findings
+are weaker. Steady/daytime leverage is below 1 in 54 of 72 runs, but the claim that it supplies the largest share of peak
+energy holds in only 30 of 72, so the reference run's 34.9\% should not be reported as a general result. Late-evening stays near 1 (0.76--1.21); the morning routines are matched in 60 of 72 runs and stay below 1 in all k-means runs.
+
+The effect chart separates the five choices. Algorithm is the only one that moves the early-evening median much (1.59 for
+k-means against 1.13 for k-Shape). Coverage, $k$, day set and peak definition each move it by 0.06 or less. The
+busiest-5\% peak definition gives almost the same median as the fixed window (1.375 against 1.362), which supports the 5--8 pm
+choice. With $k=6$, k-means splits the evening into two groups; the extra group peaks at 7 pm with leverage of about 1.4 and
+is reported as unmatched instead of being folded into a routine it only partly resembles.
+
+
+\subsection{E2: cluster quality and the k-Shape comparison (Q3)}
+\begin{table}[!htb]
+  \centering\small
+  \begin{tabular}{lrr}
+    \toprule
+    Measure (median over runs) & k-means & k-Shape \\
+    \midrule
+    Early-evening leverage (range) & 1.59 (1.47--1.64) & 1.13 (0.98--1.27) \\
+    ARI with reference partition & 0.68 & 0.01 \\
+    Silhouette (10,000-day sample) & 0.12 & $-0.09$ \\
+    Smallest cluster share of days & 4.4--5.6\% & 9.2--13.3\% \\
+    Time per run & 6\,s & 12\,min (4--26) \\
+    \bottomrule
+  \end{tabular}
+  \caption{k-means against k-Shape over the 36 runs of each algorithm.}
+  \label{tab:alg}
+\end{table}
+Table~\ref{tab:alg} compares the two algorithms. k-means groups have low but positive silhouettes (0.11--0.13), which is
+expected for overlapping daily shapes, and they agree well with the reference: median ARI 0.83 for $k=5$, 0.75 on all days
+and 0.62 on weekdays only, where about 30\% of days are removed. k-Shape groups have negative silhouettes and almost no
+agreement with the reference (ARI about 0.01). k-Shape aligns series in time before comparing them, so days peaking at 7 am and 7 pm can land together. Every k-Shape group peaks at 6 or 7 pm, and their
+leverage collapses toward 1. For a question about \emph{when} energy is used, a timing-preserving method is the right choice.
+
+To check that the early-evening result is not driven by a few homes, we resampled the 252 homes with replacement 100 times
+(keeping each home's days together), refitted k-means with $k=5$ and matched the clusters to the reference routines. The 95\% interval for early-evening leverage is
+1.48--1.65.
+
+\subsection{E3: scalability and interaction (Q4)}
+We timed each step on random subsets of 25, 50, 100 and all 254 homes, on one core. k-means ($k=5$, 20 initialisations) took 0.46\,s at 25 homes (3,097 days), 0.68\,s
+at 100 homes and 3.4\,s at all homes (33,905 days), with 13\,MB peak memory. Filtering and leverage took under 0.1\,s.
+k-Shape with one initialisation took 25, 32, 137 and 93\,s; its time follows the number of iterations to converge more than
+the number of days. Over the full grid, the 36 k-means runs took 203\,s of compute and the 36 k-Shape runs 7.7\,h, which
+seven parallel workers brought to about 70\,minutes. Reading the home-day table took 0.011\,s from Parquet against 0.18\,s
+from CSV. In headless Chrome, selecting a run redraws all linked views in 20\,ms (median; 35\,ms maximum over the 72 runs),
+well under the 100\,ms usually taken as instant.
+
+\subsection{E4: rooftop solar what-if (Q5)}
+For a 3\,kWp south-facing panel on every home (PVGIS, calibrated month by month to PV\_Live), the panel alone would cover
+14\% of the early-evening routine's 5--8 pm use over the year and none of it in winter. Adding a 5\,kWh battery that charges
+only from surplus raises that to 47\% over the year but only 16\% in winter. The early-evening routine is the hardest one for
+solar to reach: the weekly routine-mix view shows that its share of days rises every winter, exactly when
+the panel produces least. On three homes with 1-second data, hourly averaging overstated direct solar self-use by 12--16\%,
+in line with Wright and Firth~\cite{wright}, so the hourly figures are upper bounds.
+
+
+\section{Conclusions and Discussion}
+The early-evening routine supplies a third of the 5--8 pm peak from a fifth of household energy, and this holds in 71 of 72
+analysis specifications and under resampling of homes. It depends on one choice only: a clustering method that keeps clock time. Other plausible claims, such as steady daytime use being the largest peak contributor, do not survive
+the multiverse, which is exactly the kind of statement a single-run analysis would have reported. For practice, the peak is a
+winter, early-evening problem tied to a recognisable routine; rooftop solar alone does little for it, so batteries, tariffs
+or appliance scheduling (laundry and dishwashers are visible candidates) are better levers.
+
+The work has limits. The grid covers five choices; feature scaling, distance and the other day filters stay
+fixed. Shape matching can pair a cluster with a routine it only partly resembles, which we expose through the match
+distance. The busiest-5\% peak depends on which homes report on each date. The homes are in one region of Scotland and the
+data are from 2016--18, and the solar results are a model, not measured savings. Future work: more grid choices, a user study with planners, and a larger smart-meter dataset. \textbf{Effort:} All team members have contributed a similar amount of effort.
+
+\small
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{ideal} M.~Pullinger et al. The IDEAL household energy dataset, electricity, gas, contextual sensor data and survey data for 255 UK homes. \emph{Scientific Data}, 8:146, 2021.
+\bibitem{yilmaz} S.~Yilmaz, J.~Chambers, and M.~K.~Patel. Comparison of clustering approaches for domestic electricity load profile characterisation: Implications for demand side management. \emph{Energy}, 180:665--677, 2019.
+\bibitem{kwac} J.~Kwac, J.~Flora, and R.~Rajagopal. Household energy consumption segmentation using hourly data. \emph{IEEE Trans.\ Smart Grid}, 5(1):420--430, 2014.
+\bibitem{rhodes} J.~D.~Rhodes, W.~J.~Cole, C.~R.~Upshaw, T.~F.~Edgar, and M.~E.~Webber. Clustering analysis of residential electricity demand profiles. \emph{Applied Energy}, 135:461--471, 2014.
+\bibitem{chicco} G.~Chicco. Overview and performance assessment of the clustering methods for electrical load pattern grouping. \emph{Energy}, 42(1):68--80, 2012.
+\bibitem{kshape} J.~Paparrizos and L.~Gravano. k-Shape: Efficient and accurate clustering of time series. In \emph{Proc.\ SIGMOD}, pp.~1855--1870, 2015.
+\bibitem{haben} S.~Haben, C.~Singleton, and P.~Grindrod. Analysis and clustering of residential customers energy behavioral demand using smart meter data. \emph{IEEE Trans.\ Smart Grid}, 7(1):136--144, 2016.
+\bibitem{steegen} S.~Steegen, F.~Tuerlinckx, A.~Gelman, and W.~Vanpaemel. Increasing transparency through a multiverse analysis. \emph{Perspectives on Psychological Science}, 11(5):702--712, 2016.
+\bibitem{speccurve} U.~Simonsohn, J.~P.~Simmons, and L.~D.~Nelson. Specification curve analysis. \emph{Nature Human Behaviour}, 4(11):1208--1214, 2020.
+\bibitem{explorable} P.~Dragicevic, Y.~Jansen, A.~Sarma, M.~Kay, and F.~Chevalier. Increasing the transparency of research papers with explorable multiverse analyses. In \emph{Proc.\ CHI}, pp.~1--15, 2019.
+\bibitem{boba} Y.~Liu, A.~Kale, T.~Althoff, and J.~Heer. Boba: Authoring and visualizing multiverse analyses. \emph{IEEE TVCG}, 27(2):1753--1763, 2021.
+\bibitem{vanwijk} J.~J.~van Wijk and E.~R.~van Selow. Cluster and calendar based visualization of time series data. In \emph{Proc.\ IEEE InfoVis}, pp.~4--9, 1999.
+\bibitem{hullman} J.~Hullman, X.~Qiao, M.~Correll, A.~Kale, and M.~Kay. In pursuit of error: A survey of uncertainty visualization evaluation. \emph{IEEE TVCG}, 25(1):903--913, 2019.
+\bibitem{luxburg} U.~von Luxburg. Clustering stability: An overview. \emph{Foundations and Trends in Machine Learning}, 2(3):235--274, 2010.
+\bibitem{ari} L.~Hubert and P.~Arabie. Comparing partitions. \emph{Journal of Classification}, 2(1):193--218, 1985.
+\bibitem{kuhn} H.~W.~Kuhn. The Hungarian method for the assignment problem. \emph{Naval Research Logistics Quarterly}, 2(1--2):83--97, 1955.
+\bibitem{pvgis} T.~Huld, R.~M\"uller, and A.~Gambardella. A new solar radiation database for estimating PV performance in Europe and Africa. \emph{Solar Energy}, 86(6):1803--1815, 2012.
+\bibitem{pvlive} Sheffield Solar. PV\_Live: GB national and regional solar PV generation estimates. \url{https://www.solar.sheffield.ac.uk/pvlive/}.
+\bibitem{wright} A.~Wright and S.~Firth. The nature of domestic electricity loads and effects of time averaging on statistics and on-site generation calculations. \emph{Applied Energy}, 84(4):389--403, 2007.
+\end{thebibliography}
+\end{document}

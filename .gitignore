@@ -30,3 +30,8 @@ solar/data/mains/
 multiverse/output/labels.parquet
 multiverse/run_grid.log
 multiverse/benchmark.log
+report/*.aux
+report/*.log
+report/*.fls
+report/*.fdb_latexmk
+report/*.out
