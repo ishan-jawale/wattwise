@@ -1,18 +1,4 @@
-"""Data for the coverage calendar on the wattwise page (section 5).
-
-    python multiverse/calendar_data.py
-
-Reads every home-day in wattwise/output/homeday_profiles.parquet and the run labels in
-multiverse/output/labels.parquet (from run_grid.py).
-
-Outputs:
-  multiverse/output/calendar_days.csv   one row per home-day: homeid, day (days since the
-                                        first date), min hourly coverage (%), complete (0/1)
-  multiverse/output/calendar_labels.txt first line: first date. Then one line per run:
-                                        run_id, a tab, and one character per home-day in the
-                                        order of calendar_days.csv: "." = not kept, or the
-                                        run's cluster number
-"""
+"""Write calendar data. Each run stores one cluster digit or dot per home-day, in CSV row order."""
 import pandas as pd
 
 days = pd.read_parquet("wattwise/output/homeday_profiles.parquet",
@@ -37,5 +23,6 @@ for run_id, g in labels.groupby("run_id"):
     for i, c in zip(m["index"], m["cluster"]):
         chars[i] = str(c)
     lines.append(run_id + "\t" + "".join(chars))
-open("multiverse/output/calendar_labels.txt", "w").write("\n".join(lines) + "\n")
+with open("multiverse/output/calendar_labels.txt", "w") as file:
+    file.write("\n".join(lines) + "\n")
 print(len(days), "home-days,", len(lines) - 1, "runs")

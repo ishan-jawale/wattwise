@@ -1,4 +1,3 @@
-"""python clustering/test_leverage.py"""
 import numpy as np
 
 from kmeans_reference import leverage

@@ -1,17 +1,4 @@
-"""Download plug, room-temperature and mains files for the enhanced homes (the only homes with plugs).
-
-    .venv/bin/python viz2/fetch_appliance_data.py --dry-run   # list homes, files and sizes
-    .venv/bin/python viz2/fetch_appliance_data.py             # download into data/ideal/sensordata/
-    .venv/bin/python viz2/fetch_appliance_data.py --mains     # 1-second whole-home mains instead (household_sensors.zip)
-
-Run from the project folder. IDEAL ships these files in one 10 GB zip on DataShare
-(room_and_appliance_sensors.zip). The server accepts HTTP range requests, so this script
-reads the zip's index and fetches only the chosen members, not the whole zip.
-
-All 39 enhanced homes are fetched, so every evening-peak day that has appliance data is included.
-With --evening-only, only the enhanced homes with at least MIN_DAYS labelled days whose share of
-evening-routine days (full-period k-means, L > 1) is above the all-home median are fetched (15 homes).
-"""
+"""Fetch only the selected IDEAL ZIP members using HTTP range requests."""
 import argparse
 import io
 import time
@@ -26,7 +13,7 @@ ROOM_ZIP = BASE + "b6e8483c-e5a8-4867-ba5a-1bcf0b4e96e2/content"       # room_an
 HOUSEHOLD_ZIP = BASE + "32316855-78ab-4279-8543-2992b12d322f/content"  # household_sensors.zip, 15.9 GB
 OUT = Path("data/ideal/sensordata")
 TIMEOUT_S = 60
-RETRIES = 40  # waits up to 60 s between tries: rides out about 30 min of network loss
+RETRIES = 40  # Allow for extended network outages.
 MIN_DAYS = 30
 
 
@@ -62,7 +49,7 @@ class HttpFile(io.RawIOBase):
                 with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
                     data = r.read()
                 break
-            except OSError as e:  # timeouts and dropped connections
+            except OSError as e:
                 if attempt == RETRIES - 1:
                     raise
                 print(f"  retry {attempt + 1} after: {e}", flush=True)
@@ -97,12 +84,15 @@ def main():
     print(f"{len(pick)} enhanced homes" + (f" above the all-home median ({cut:.0%} evening-peak days)" if args.evening_only else ""))
     print("  " + ", ".join(f"{h} ({m:.0%})" for h, m in pick["mean"].items()))
 
-    url, kinds = (HOUSEHOLD_ZIP, ("electric-mains_electric-combined",)) if args.mains else \
-        (ROOM_ZIP, ("electric-appliance", "room_temperature"))
+    if args.mains:
+        url, kinds = HOUSEHOLD_ZIP, ("electric-mains_electric-combined",)
+    else:
+        url, kinds = ROOM_ZIP, ("electric-appliance", "room_temperature")
     z = zipfile.ZipFile(io.BufferedReader(HttpFile(url), buffer_size=1 << 20))
-    homes = {f"home{h}_" for h in pick.index}
-    members = [i for i in z.infolist()
-               if Path(i.filename).name.split("_")[0] + "_" in homes and any(k in i.filename for k in kinds)]
+    homes = {f"home{h}" for h in pick.index}
+    members = [info for info in z.infolist()
+               if Path(info.filename).name.split("_")[0] in homes
+               and any(kind in info.filename for kind in kinds)]
     for kind in kinds:
         sel = [i for i in members if kind in i.filename]
         print(f"{kind}: {len(sel)} files, {sum(i.compress_size for i in sel) / 1e6:.0f} MB")
@@ -119,7 +109,7 @@ def main():
         with z.open(info) as src, open(part, "wb") as dst:
             while chunk := src.read(1 << 22):
                 dst.write(chunk)
-        part.rename(dest)  # a file appears under its real name only when complete
+        part.rename(dest)  # Keep incomplete downloads under the temporary name.
         print(f"[{n}/{len(members)}] {dest.name} ({info.file_size / 1e6:.1f} MB)", flush=True)
     print("done")
 

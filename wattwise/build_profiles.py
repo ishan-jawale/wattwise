@@ -40,13 +40,13 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 LOCAL_TZ = "Europe/London"
-# Known issue (IDEALdata.md): 17 Apr 2018 08:50-09:50 UTC is unreliable -> flag UTC hours 08 and 09
+# IDEALdata.md flags 17 Apr 2018 from 08:50 to 09:50 UTC as unreliable.
 KNOWN_ISSUE_UTC_HOURS = ["2018-04-17 08:00:00", "2018-04-17 09:00:00"]
 MAINS_PATTERN = "home*_electric-mains_electric-combined.csv.gz"
 HOUR_COLS = [f"p{h:02d}" for h in range(24)]
 
 
-def find_mains_files(sensordir: Path) -> dict:
+def find_mains_files(sensordir):
     files = {}
     for f in sorted(sensordir.glob(MAINS_PATTERN)):
         homeid = int(re.match(r"home(\d+)_", f.name).group(1))
@@ -56,13 +56,11 @@ def find_mains_files(sensordir: Path) -> dict:
     return files
 
 
-def process_home(homeid: int, path: Path, partdir: Path):
-    """Process one home; writes two parquet part files and returns (homeid, n_days, seconds)."""
+def process_home(homeid, path, partdir):
     import polars as pl
 
     t0 = time.time()
 
-    # 1-2. read, clean, one value per second
     raw = pl.read_csv(
         path,
         has_header=False,
@@ -78,7 +76,6 @@ def process_home(homeid: int, path: Path, partdir: Path):
         .agg(pl.col("value").mean())
     )
 
-    # 3. UTC hourly sums and counts
     utc_hours = (
         secs.group_by(pl.col("ts").dt.truncate("1h").alias("hour_utc"))
         .agg(sum_w=pl.col("value").sum(), n=pl.len())
@@ -88,8 +85,7 @@ def process_home(homeid: int, path: Path, partdir: Path):
     if utc_hours.height == 0:
         return homeid, 0, 0.0
 
-    # complete hourly calendar covering WHOLE local days (first local midnight -> last local midnight + 1 day)
-    # so expected seconds are known for missing hours and partial install/end days are not "complete"
+    # Include missing hours so partial days at installation or removal stay incomplete.
     span = utc_hours.select(
         pl.col("hour_utc").min().alias("lo"), pl.col("hour_utc").max().alias("hi")
     ).with_columns(
@@ -110,7 +106,6 @@ def process_home(homeid: int, path: Path, partdir: Path):
             pl.col("hour_utc").dt.replace_time_zone("UTC").dt.convert_time_zone(LOCAL_TZ).alias("local"),
         )
         .with_columns(pl.col("local").dt.date().alias("date"), pl.col("local").dt.hour().cast(pl.Int8).alias("hour"))
-        # 4-5. local hour aggregation (handles 23/25-hour clock-change days)
         .group_by("date", "hour")
         .agg(
             sum_w=pl.col("sum_w").sum(),
@@ -127,7 +122,6 @@ def process_home(homeid: int, path: Path, partdir: Path):
         .sort("date", "hour")
     )
 
-    # 6. home-day profiles
     days = (
         hourly.group_by("date")
         .agg(
@@ -144,7 +138,7 @@ def process_home(homeid: int, path: Path, partdir: Path):
     wide = hourly.with_columns(pl.format("p{}", pl.col("hour").cast(pl.Utf8).str.zfill(2)).alias("col")).pivot(
         on="col", index="date", values="energy_wh"
     )
-    for c in HOUR_COLS:  # spring-forward hour does not exist -> column may be missing
+    for c in HOUR_COLS:  # A spring-forward day can lack a clock hour.
         if c not in wide.columns:
             wide = wide.with_columns(pl.lit(None, dtype=pl.Float64).alias(c))
 
@@ -155,7 +149,7 @@ def process_home(homeid: int, path: Path, partdir: Path):
             is_dst_change=(pl.col("day_seconds") != 86400),
         )
         .with_columns(
-            # complete day: only non-existent hours are null -> 0 energy; then divide by daily total
+            # On complete days, null marks a clock hour that did not occur.
             [
                 pl.when(pl.col("complete") & (pl.col("daily_wh") > 0))
                 .then(pl.col(c).fill_null(0.0) / pl.col("daily_wh"))
@@ -191,7 +185,7 @@ def process_home(homeid: int, path: Path, partdir: Path):
         )
     )
 
-    # write atomically so an interrupted run never leaves a half-written part
+    # A retry must never mistake a partial write for a finished part.
     for name, df in (("hourly", hourly_out), ("profiles", profiles)):
         tmp = partdir / name / f"home{homeid}.parquet.tmp"
         df.write_parquet(tmp)
@@ -200,13 +194,16 @@ def process_home(homeid: int, path: Path, partdir: Path):
     return homeid, profiles.height, time.time() - t0
 
 
-def combine(partdir: Path, outdir: Path, suffix: str, homeids, write_csv: bool):
+def combine(partdir, outdir, suffix, homeids, write_csv):
     import polars as pl
 
     for name, outname in (("hourly", "hourly_load"), ("profiles", "homeday_profiles")):
         parts = [partdir / name / f"home{h}.parquet" for h in sorted(homeids)]
         parts = [p for p in parts if p.exists()]
-        df = pl.concat([pl.read_parquet(p) for p in parts]).sort("homeid", "date", *(["hour"] if name == "hourly" else []))
+        sort_by = ["homeid", "date"]
+        if name == "hourly":
+            sort_by.append("hour")
+        df = pl.concat([pl.read_parquet(p) for p in parts]).sort(sort_by)
         out = outdir / f"{outname}{suffix}.parquet"
         df.write_parquet(out, compression="zstd")
         msg = f"  wrote {out}  ({df.height:,} rows)"
@@ -258,7 +255,7 @@ def main():
                 try:
                     _, ndays, secs = fut.result()
                     print(f"[{i}/{len(todo)}] home {h}: {ndays} days in {secs:.1f}s  (elapsed {time.time() - t0:.0f}s)")
-                except Exception as e:  # keep going, report at the end
+                except Exception as e:
                     failed.append(h)
                     print(f"[{i}/{len(todo)}] home {h}: FAILED - {e!r}")
 

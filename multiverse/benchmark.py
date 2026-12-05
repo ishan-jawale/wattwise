@@ -1,21 +1,4 @@
-"""E3: scalability. Time and peak memory of the analysis at 25, 50, 100 and all homes.
-
-    python multiverse/benchmark.py
-
-Steps timed for each home count (homes drawn at random, seed 42):
-  filter      the reference filters on the home-day table
-  kmeans      k-means k = 5, n_init 20 (the reference settings)
-  kshape      k-Shape k = 5, n_init 1 (one start; run_grid.py uses 3)
-  leverage    peak Wh and leverage
-Time is measured without tracing. Peak memory is a second run of the step under tracemalloc
-(Python and NumPy allocations); k-Shape is too slow under tracemalloc, so it has no memory figure.
-
-Also: reading the home-day table from Parquet and from CSV (after one untimed read of each,
-so library start-up is not counted), the hourly table from Parquet, and the grid's total
-compute from multiverse/output/runs.csv.
-
-Output: multiverse/output/benchmark.csv
-"""
+"""Measure runtime and peak memory as the number of homes grows."""
 import sys
 import time
 import tracemalloc
@@ -35,6 +18,7 @@ def timed(step, homes, days, fn, memory=True):
     seconds = time.perf_counter() - start
     peak = None
     if memory:
+        # Measure memory separately because tracing slows the step down.
         tracemalloc.start()
         fn()
         peak = round(tracemalloc.get_traced_memory()[1] / 1e6, 1)
@@ -44,6 +28,7 @@ def timed(step, homes, days, fn, memory=True):
     return out
 
 
+# Read once so library startup is outside the timings.
 pd.read_parquet("wattwise/output/homeday_profiles.parquet")
 pd.read_csv("wattwise/output/homeday_profiles.csv")
 profiles = timed("read home-day table (Parquet)", None, None,
@@ -64,7 +49,10 @@ for n in [25, 50, 100, len(all_homes)]:
     def kshape():
         from tslearn.clustering import KShape
         from tslearn.preprocessing import TimeSeriesScalerMeanVariance
-        return KShape(n_clusters=5, n_init=1, random_state=42).fit_predict(TimeSeriesScalerMeanVariance().fit_transform(X))
+        model = KShape(n_clusters=5, n_init=1, random_state=42)
+        scaled = TimeSeriesScalerMeanVariance().fit_transform(X)
+        return model.fit_predict(scaled)
+    # Tracing makes k-Shape too slow for this benchmark.
     timed("kshape", n, len(p), kshape, memory=False)
     timed("leverage", n, len(p),
           lambda: leverage(p["daily_wh"].to_numpy(np.float64), peak_wh(p, "fixed")[0], labels, 5))

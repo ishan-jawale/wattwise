@@ -1,14 +1,4 @@
-"""Assemble the static site (site/) that Vercel serves.
-
-    .venv/bin/python build_site.py
-
-Run from the repo root. The site is the wattwise page with its data next to it:
-  site/index.html                     wattwise/clustering/visualizations/index.html, data paths adjusted
-  site/data/                          the page's CSVs (profiles slimmed to the columns the page reads)
-  site/appliances/                    viz2/data for the homes with the most evening-peaker days
-Vercel's free plan accepts at most 100 MB per CLI deployment, so homes are added
-in order of evening-peaker share until BUDGET_MB is reached.
-"""
+"""Build the static site in site/. The 92 MB budget leaves room under Vercel's 100 MB limit."""
 import json
 import shutil
 from pathlib import Path
@@ -30,11 +20,14 @@ def size_mb(path):
 
 
 def main():
-    # clear the old build but keep the Vercel link (.vercel/, .env.local, .gitignore)
-    for old in SITE.glob("*") if SITE.exists() else []:
+    # Hidden files hold the local Vercel configuration.
+    for old in SITE.glob("*"):
         if old.name.startswith("."):
             continue
-        shutil.rmtree(old) if old.is_dir() else old.unlink()
+        if old.is_dir():
+            shutil.rmtree(old)
+        else:
+            old.unlink()
     (SITE / "data").mkdir(parents=True)
     (SITE / "appliances").mkdir()
 
@@ -64,17 +57,15 @@ def main():
     shutil.copy("multiverse/output/routines.csv", SITE / "data" / "multi_routines.csv")
     shutil.copy("multiverse/output/calendar_days.csv", SITE / "data")
     shutil.copy("multiverse/output/calendar_labels.txt", SITE / "data")
-    # the page shows calibrated solar and batteries of 0 or 5 kWh only
     for name in ["summary", "home_year", "home_month", "area_summary"]:
         solar = pd.read_csv(f"solar/output/{name}.csv")
         if "calibrated" in solar:
             solar = solar[solar.calibrated]
-        # one fixed system for every home: 3 kWp facing south, with or without a 5 kWh battery
         solar = solar[solar.battery_kwh.isin([0, 5]) & (solar.kwp == 3) & (solar.direction == "south")]
-        if name == "summary":  # the page draws the two coverage shares
+        if name == "summary":
             solar = solar[["direction", "calibrated", "kwp", "battery_kwh", "routine", "season",
                            "solar_share_of_use", "solar_share_of_peak"]].round(4)
-        if name == "home_month":  # the page draws use, generated and saved
+        if name == "home_month":
             solar = solar.drop(columns="export_kwh_per_day").round(2)
         if name == "home_year":
             solar = solar.drop(columns=["load_kwh_days", "load_kwh_year"]).round(2)

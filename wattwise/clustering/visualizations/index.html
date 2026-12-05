@@ -137,7 +137,6 @@
     #peak-chart .row:focus-visible { outline: none; }
     #peak-chart .row:focus-visible .row-bg { stroke: #263238; stroke-width: 2; }
 
-    /* section 3: appliance view */
     .home-bar {
       display: flex;
       flex-wrap: wrap;
@@ -238,7 +237,6 @@
     .tip div { display: flex; justify-content: space-between; gap: 14px; }
     .tip .muted { color: #667085; }
 
-    /* section 4: solar what-if */
     .solar-controls { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 16px 0 4px; }
     .solar-controls .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .solar-controls button[aria-pressed="true"] { background: #263238; color: white; border-color: #263238; }
@@ -263,7 +261,6 @@
     #area-detail dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 14px 0 0; }
     #area-detail dt { color: #667085; }
     #area-detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    /* 1b: routine clock, in the same light card style as the other sections */
     .clock-panel { margin: 32px 0; padding: 28px; background: white; border: 1px solid #e2e7ed; border-radius: 16px; }
     .clock-panel h2 { margin: 0 0 8px; font-size: 26px; }
     .clock-lede { color: #667085; font-size: 14px; line-height: 1.6; max-width: 78ch; margin: 0; }
@@ -288,7 +285,6 @@
     .clock-card .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #667085; }
     .clock-card .row b { color: #263238; font-family: "IBM Plex Mono", monospace; font-weight: 500; }
 
-    /* section 5: robustness, and its links into sections 1 and 2 */
     .run-banner { font-size: 14px; color: #263238; background: #eef3f6; border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; }
     .run-banner:empty { display: none; }
     .run-banner button { margin-left: 8px; font-size: 13px; padding: 2px 10px; }
@@ -588,7 +584,7 @@
     const CAL_DAYS = "../../../multiverse/output/calendar_days.csv";
     const CAL_LABELS = "../../../multiverse/output/calendar_labels.txt";
 
-    // These names describe this particular k = 5 clustering (same as viz1.html).
+    // These names match the five clusters exported for viz1.html.
     const routines = {
       0: { name: "Mid-morning peaker", description: "A broad morning peak around 8–11 am.", color: "#1685b0" },
       1: { name: "Late-evening peaker", description: "Most active in the evening, around 7–11 pm.", color: "#8864bc" },
@@ -600,7 +596,6 @@
     const fmtDay = d3.utcFormat("%Y-%m-%d");
     const dayKey = (home, date) => `${home}|${date instanceof Date ? fmtDay(date) : date}`;
 
-    // Shared state between the three views.
     const state = {
       routineOf: new Map(),     // "home|YYYY-MM-DD" -> cluster
       evening: new Set(),       // clusters with leverage > 1
@@ -647,7 +642,6 @@
       await startAppliances();
     }
 
-    // ---------- 1. Daily routines found (viz1.html) ----------
     function drawRoutineCards(data) {
       const peakWh = day => day.daily_wh * (day.p17 + day.p18 + day.p19);
       const totalEnergy = d3.sum(data, d => d.daily_wh);
@@ -718,7 +712,6 @@
       state.cardLine = d3.line().x((v, i) => x(i + 0.5)).y(v => y(v));
     }
 
-    // ---------- 2. Who drives the peak? (cluster_peak_summary.csv) ----------
     function drawPeakChart(data) {
       const width = 1080, rowHeight = 100, top = 40;
       const height = top + data.length * rowHeight;
@@ -796,7 +789,6 @@
 
     const navRoutines = () => state.focus === null ? state.evening : new Set([state.focus]);
 
-    // ---------- 3. Inside the evening peak (appliance view) ----------
     const GROUP = {
       fridgefreezer: "cold", freezer: "cold", fridge: "cold",
       washingmachine: "laundry", washingmachinetumbledrier: "laundry", tumbledrier: "laundry",
@@ -808,7 +800,6 @@
     const GROUP_COLOR = { cold: "#9bb7c9", heat: "#d0473d", laundry: "#e5813b", dish: "#3f6fb0",
       cook: "#b0517e", kettle: "#e2b33c", plug: "#8a83a6" };
     const GROUP_ORDER = ["cold", "heat", "laundry", "dish", "cook", "kettle", "plug"];
-    const OTHER_COLOR = "#dfe5ea";
     const LABEL = { fridgefreezer: "Fridge-freezer", washingmachine: "Washing machine", washingmachinetumbledrier: "Washer-dryer",
       tumbledrier: "Tumble dryer", vacuumcleaner: "Vacuum", electricheater: "Electric heater", electricoven: "Electric oven",
       other: "Other plug", appliance: "Other plug" };
@@ -829,7 +820,7 @@
       const plugs = keys.filter(k => k !== "other")
         .sort((a, b) => GROUP_ORDER.indexOf(GROUP[a]) - GROUP_ORDER.indexOf(GROUP[b]));
       return [...plugs.map(k => ({ key: k, label: label(k), color: GROUP_COLOR[GROUP[k]] || GROUP_COLOR.plug })),
-        { key: "other", label: "Everything else", color: OTHER_COLOR }];
+        { key: "other", label: "Everything else", color: "#dfe5ea" }];
     }
 
     function loadMonth(key) {
@@ -852,7 +843,7 @@
       return keys;
     }
 
-    // Mean of each series per bin over [d0, d1). Bins keep the number of points near MAX_POINTS.
+    // Bin the readings so long ranges do not overload the chart.
     async function binned(d0, d1) {
       const docs = await Promise.all(monthKeys(d0, d1).map(loadMonth));
       const keys = app.keys;
@@ -862,7 +853,8 @@
       for (let b = 0; b < Math.ceil(total / step); b++) {
         const t = d0.getTime() + b * step * MIN;
         const row = { t: new Date(t), minutes: step, mains: null };
-        let n = 0, mains = 0;
+        let count = 0;
+        let mains = 0;
         const sums = Object.fromEntries(keys.map(k => [k, 0]));
         for (let i = 0; i < step; i++) {
           const tm = t + i * MIN;
@@ -871,12 +863,13 @@
           const j = (tm - doc.t0) / MIN;
           const m = doc.mains[j];
           if (m == null) continue;
-          n++; mains += m;
+          count++;
+          mains += m;
           for (const k of keys) sums[k] += doc.series[k] ? (doc.series[k][j] || 0) : 0;
         }
-        if (n) { row.mains = mains / n / 1000; for (const k of keys) row[k] = sums[k] / n / 1000; }
-        else for (const k of keys) row[k] = 0;
-        row.coverage = n / step;
+        if (count) row.mains = mains / count / 1000;
+        for (const k of keys) row[k] = count ? sums[k] / count / 1000 : 0;
+        row.coverage = count / step;
         rows.push(row);
       }
       const tstep = Math.max(10, Math.ceil(total / 500 / 10) * 10);
@@ -971,7 +964,6 @@
       key.append("span").text(` ${TEMP_RANGE[1]} °C`);
     }
 
-    // Routine strip: days of the routines chosen in view 2 at full colour, the rest faded.
     function paintStrip() {
       const on = navRoutines();
       ctxSvg.select(".strip").selectAll("rect")
@@ -1103,7 +1095,6 @@
       ctxSvg.select(".brush").call(brush.move, [x2(d0), x2(d1)]);
     }
 
-    // Step to the previous or next day of the chosen routines, and show it with one day either side.
     function jumpTo(dir, fromStart = false) {
       const on = navRoutines();
       const days = app.meta.days.filter(d => on.has(d.routine) && d.coverage > 0.9 && plugsOnline(d));
@@ -1117,7 +1108,7 @@
       select(d3.utcDay.offset(target.t, -1), d3.utcDay.offset(target.t, 2));
     }
 
-    // A day where the plugs together logged at least 0.2 kWh: the plugs were reporting.
+    // Use 0.2 kWh of plug load as a sign the plugs were reporting.
     const plugsOnline = d => d3.sum(app.keys.filter(k => k !== "other"), k => d.kwh[k] || 0) >= 0.2;
 
     function updateDayType() {
@@ -1185,7 +1176,6 @@
       await loadHome(first);
     }
 
-    // ---------- 4. What would rooftop solar have saved? (solar/summarize.py output) ----------
     // routine names in solar/simulate.py -> cluster id
     const SOLAR_ROUTINE = { "Mid-morning": 0, "Late-evening": 1, "Steady / daytime": 2, "Early-evening": 3, "Sharp morning": 4 };
     const AREAS = {
@@ -1243,7 +1233,6 @@
       drawRoutineBars();
     }
 
-    // ---- 4a. map of the five areas (Leaflet, CARTO tiles) ----
     let leafletMap = null, areaLayer = null;
 
     function drawMap() {
@@ -1336,7 +1325,6 @@
       }
     }
 
-    // ---- 4b. one home ----
     function fillHomeList() {
       const homes = solar.homes.filter(d => scenarioOf(d) && (!solar.area || d.area === solar.area))
         .sort((a, b) => d3.ascending(a.area, b.area) || d3.ascending(a.homeid, b.homeid));
@@ -1354,7 +1342,7 @@
       const order = ["Edinburgh", "Midlothian", "WestLothian", "EastLothian", "Fife"];
       const width = 1040, m = { top: 16, right: 24, bottom: 34, left: 120 };
       const x = d3.scaleLinear().domain([0, d3.max(homes, d => d.bill_share_saved)]).nice().range([m.left, width - m.right]);
-      // row height grows with the number of homes, so each area's dots can spread without overlapping
+      // Give areas with more homes room to spread out their dots.
       const rows = order.map(a => ({ area: a, n: homes.filter(d => d.area === a).length }));
       let top = m.top;
       rows.forEach(r => { r.h = Math.max(44, r.n * 0.55); r.mid = top + r.h / 2; top += r.h; });
@@ -1478,7 +1466,6 @@
       });
     }
 
-    // ---- 4c. routines and the evening peak ----
     const solarColor = name => name === "All" ? "#263238" : routines[SOLAR_ROUTINE[name]].color;
     const solarName = name => name === "All" ? "All home-days" : routines[SOLAR_ROUTINE[name]].name;
 
@@ -1512,7 +1499,6 @@
       });
     }
 
-    // ---------- 5. Robustness: the multiverse ----------
     // reference routine names in multiverse/output/routines.csv -> cluster ids above
     const MULTI_IDS = { "Mid-morning": 0, "Late-evening": 1, "Steady / daytime": 2, "Early-evening": 3, "Sharp morning": 4 };
     const MULTI_CHOICES = [
@@ -1620,7 +1606,6 @@
       const svg = d3.select("#multi-curve").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${height}`);
       svg.selectAll("*").remove();
 
-      // top line: axis title, legend for the two algorithms, and the unmatched-runs note
       svg.append("text").attr("x", 12).attr("y", 14).attr("font-size", 12).attr("font-weight", 600).attr("fill", "#263238").text("Leverage");
       const key = svg.append("g").attr("transform", `translate(${left + 6},14)`).attr("font-size", 12).attr("fill", "#263238");
       key.append("circle").attr("cx", 0).attr("cy", -4).attr("r", 4.5).attr("fill", color);
@@ -1634,7 +1619,6 @@
           .text(`${missing} of ${multi.runs.length} runs have no group matched to this routine`);
       }
 
-      // light bands behind each choice in the strip, so the rows read as groups
       MULTI_CHOICES.forEach((c, gi) => {
         const first = rows.findIndex(r => r.group === gi);
         const top = rowY(rows[first], first) - 3, h = c.options.length * rowH + 6;
@@ -1658,7 +1642,7 @@
         .attr("height", height - 28).attr("rx", 3)
         .attr("fill", d => d.run.run_id === multi.run ? "rgba(38,50,56,.09)" : "transparent");
 
-      // option labels and faint guide lines (drawn after the columns, under the marks)
+      // Draw the guide lines between the columns and the marks.
       const guide = svg.append("g");
       guide.selectAll("line").data(rows).join("line").attr("x1", left).attr("x2", width - right)
         .attr("y1", (r, i) => rowY(r, i) + rowH / 2).attr("y2", (r, i) => rowY(r, i) + rowH / 2).attr("stroke", "#e2e7ed");
@@ -1708,7 +1692,7 @@
         .attr("transform", d => `translate(${x(d.v)},0)`);
       p.append("circle").attr("r", 6).attr("fill", "white").attr("stroke", multiColor(multi.routine)).attr("stroke-width", 2.5)
         .append("title").text(d => `${d.c.text(d.o)}: median leverage ×${lev(d.v)}`);
-      // option values as text on the right, so close dots do not hide each other's labels
+      // Put values on the right so nearby dots do not cover their labels.
       row.append("text").attr("x", width - right + 24).attr("y", 4).attr("font-size", 12).attr("fill", "#263238")
         .text(d => d.points.map(pt => `${d.c.text(pt.o)} ×${lev(pt.v)}`).join("   ·   "));
     }
@@ -1749,7 +1733,6 @@
         .call(g => g.select(".domain").attr("stroke", "#d5dde4")).selectAll("text").attr("font-size", 10);
     }
 
-    // ---- weekly coverage chart: which home-days the selected run keeps, by routine ----
     const cal = { days: [], labels: new Map(), first: null, homeRange: new Map(), mode: "count" };
     const CAL_DROP = ["missing hours", "coverage below threshold", "weekend (weekdays run)", "clock-change day or server issue"];
 
@@ -1787,7 +1770,6 @@
       const run = multi.runs.find(r => r.run_id === multi.run);
       const keys = Object.keys(MULTI_IDS).concat(["unmatched"]).filter(r => Array.from(name.values()).includes(r));
 
-      // count home-days per week: kept by routine, dropped by reason
       const nWeeks = d3.max(cal.days, d => d.week) + 1;
       const weeks = d3.range(nWeeks).map(w => {
         const o = { week: w, start: d3.utcDay.offset(cal.first, w * 7), kept: 0, dropped: 0, reasons: {} };
@@ -1824,7 +1806,7 @@
       svg.append("g").selectAll("text").data(months.filter(w => w.start.getUTCMonth() % 3 === 0)).join("text")
         .attr("x", w => x(w.week)).attr("y", top + h + 18).attr("font-size", 11).attr("fill", "#667085")
         .text(w => d3.utcFormat("%b %y")(w.start));
-      // winter bands (Dec-Feb) behind the bars, so the seasonal pattern is easy to find
+      // Shade winter weeks to make the seasonal pattern visible.
       const winter = weeks.filter(w => [11, 0, 1].includes(w.start.getUTCMonth()));
       svg.insert("g", ":first-child").selectAll("rect").data(winter).join("rect").attr("x", w => x(w.week) - 1)
         .attr("width", x.step()).attr("y", top).attr("height", h).attr("fill", "#eef4fa");
@@ -1835,7 +1817,6 @@
         .selectAll("rect").data(d => d).join("rect").attr("x", d => x(d.data.week)).attr("width", x.bandwidth())
         .attr("y", d => y(d[1])).attr("height", d => Math.max(0, y(d[0]) - y(d[1])));
 
-      // hover target per week
       svg.append("g").selectAll("rect").data(weeks).join("rect").attr("x", w => x(w.week) - 1).attr("width", x.step())
         .attr("y", top).attr("height", h).attr("fill", "transparent")
         .on("mouseenter", function () { d3.select(this).attr("fill", "rgba(38,50,56,.06)"); })
@@ -1867,8 +1848,7 @@
         `${d3.format(",")(cal.days.length)} recorded home-days (${d3.format(".0%")(kept / cal.days.length)}), from ${run.homes} homes.`);
     }
 
-    // ---- 1b. routine clock: one ring per home, 24 hours around (canvas) ----
-    // inner to outer; the early-evening band sits next to the glowing 5-8 pm arc
+    // Place early-evening homes at the outside next to the 5-8 pm arc.
     const CLOCK_ORDER = ["Steady / daytime", "Mid-morning", "Sharp morning", "Late-evening", "unmatched", "Early-evening"];
     const CLOCK_SEASONS = [["all", "Whole year"], ["winter", "Winter"], ["spring", "Spring"], ["summer", "Summer"], ["autumn", "Autumn"]];
     const clock = { season: "winter", iso: null, hover: null, rings: [], geom: null, profiles: new Map(), groups: [] };
@@ -1876,7 +1856,6 @@
     const hourText = h => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`;
 
     function startClock() {
-      // mean Wh per hour for every home, over its retained days, for the whole year and each season
       CLOCK_SEASONS.forEach(([k]) => clock.profiles.set(k, new Map()));
       state.days.forEach(d => {
         ["all", seasonOf(d.date.getUTCMonth() + 1)].forEach(k => {
@@ -1902,10 +1881,8 @@
       new ResizeObserver(() => drawClock()).observe(document.querySelector(".clockbox"));
     }
 
-    // each home's most common routine in the selected run (from the calendar labels)
     function clockGroups() {
-      const s = cal.labels.get(multi.run);
-      const name = new Map(multi.byRun.get(multi.run).map(d => [String(d.cluster), d.routine]));
+      const { s, name } = calRun();
       const profiles = clock.profiles.get(clock.season);
       const homes = [];
       cal.homeRange.forEach(([a, b], home) => {
@@ -1936,7 +1913,6 @@
       const gap = Math.max(3, S / 120), ringW = (R1 - R0 - gap * (bands - 1)) / n;
       const A = h => -Math.PI / 2 + h / 24 * 2 * Math.PI;
 
-      // soft wedge behind the 5-8 pm window
       g.fillStyle = "rgba(245,140,20,.08)";
       g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R1 + 6, A(17), A(20)); g.closePath(); g.fill();
 
@@ -1963,11 +1939,9 @@
       });
       g.globalAlpha = 1;
 
-      // glowing 5-8 pm arc
       g.save(); g.strokeStyle = "#f08a00"; g.lineWidth = 3; g.lineCap = "round"; g.shadowColor = "rgba(240,138,0,.55)"; g.shadowBlur = 10;
       g.beginPath(); g.arc(cx, cy, R1 + 7, A(17), A(20)); g.stroke(); g.stroke(); g.restore();
 
-      // hour ticks and labels
       g.strokeStyle = "#c3ccd5"; g.lineWidth = 1;
       g.font = `${S < 420 ? 9.5 : 11}px "IBM Plex Mono", monospace`; g.textAlign = "center"; g.textBaseline = "middle";
       for (let h = 0; h < 24; h++) {
@@ -1983,14 +1957,12 @@
         }
       }
 
-      // hovered ring
       const hr = clock.rings.find(d => d.home === clock.hover);
       if (hr) {
         g.strokeStyle = "#263238"; g.lineWidth = 1.2;
         g.beginPath(); g.arc(cx, cy, (hr.r0 + hr.r1) / 2, 0, 2 * Math.PI); g.stroke();
       }
 
-      // centre: homes shown and the hour when their summed use peaks
       const shown = clock.rings.filter(d => clock.iso === null || d.routine === clock.iso);
       const total = d3.range(24).map(h => d3.sum(shown, d => d.p.wh[h]));
       g.fillStyle = "#263238";
@@ -2066,8 +2038,7 @@
       tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
     }
 
-    // Sections 1 and 2 show every routine's leverage range over all runs, and the run picked in
-    // section 5 (dashed line on the card, black ticks on the peak bars).
+    // Show the chosen run in the routine cards and peak bars.
     function linkRun() {
       const run = multi.runs.find(r => r.run_id === multi.run);
       const rows = multi.byRun.get(multi.run);

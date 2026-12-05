@@ -1,14 +1,4 @@
-"""E3: how long the page takes to redraw after a selection, in headless Chrome.
-
-    python build_site.py && python multiverse/browser_latency.py
-
-Serves site/ on localhost, opens a copy of the page with a timing script, and records:
-  run      selecting each of the 72 runs (redraws section 5, the calendar and the links into
-           sections 1 and 2)
-  routine  switching the spec-curve routine (5 routines)
-  load     time to download each data file the page reads
-Times are real (no virtual time), on this machine. Output: multiverse/output/browser_latency.csv
-"""
+"""Time page redraws and data loads in headless Chrome against a built site/."""
 import json
 import subprocess
 import threading
@@ -45,7 +35,6 @@ page = Path("site/index.html").read_text()
 Path("site/_bench.html").write_text(page.replace("</body>", BENCH))
 server = ThreadingHTTPServer(("127.0.0.1", 8766), partial(Quiet, directory="site"))
 threading.Thread(target=server.serve_forever, daemon=True).start()
-# Chrome DevTools protocol: open the page, then poll until the timing script has written its result
 chrome = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--remote-debugging-port=9333",
                            "--user-data-dir=/tmp/wattwise-bench-chrome", "http://127.0.0.1:8766/_bench.html"],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

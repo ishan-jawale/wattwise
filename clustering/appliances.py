@@ -1,12 +1,4 @@
-"""Appliance energy in the 17:00-20:00 window, per day routine, for one enhanced home.
-
-    .venv/bin/python clustering/appliances.py --home 62
-
-Writes clustering/output/home{N}_appliance_peak.csv (one row per routine) and
-home{N}_appliance_hours.csv (share of each appliance's energy by local hour).
-Plug readings come at irregular times. Each reading is held until the next one,
-for at most 65 minutes (IDEAL docs: "reading on change (or approx every hour)").
-"""
+"""Compare plug energy by routine during 17:00-20:00 for one enhanced home."""
 import argparse
 import glob
 
@@ -23,7 +15,8 @@ def plug_hours(home):
     for f in glob.glob(f"{SENSORS}/home{home}_*electric-appliance*.csv.gz"):
         app = f.split("_")[-1].removesuffix(".csv.gz")
         d = pd.read_csv(f, header=None, names=["ts", "w"], parse_dates=["ts"])
-        d["wh"] = d.w * d.ts.diff().dt.total_seconds().shift(-1).clip(upper=HOLD_S).fillna(0) / 3600
+        held_seconds = d.ts.diff().dt.total_seconds().shift(-1).clip(upper=HOLD_S).fillna(0)
+        d["wh"] = d.w * held_seconds / 3600
         t = d.ts.dt.tz_localize("UTC").dt.tz_convert("Europe/London")
         parts.append(pd.DataFrame({"date": t.dt.date, "hour": t.dt.hour, "app": app, "wh": d.wh}))
     return pd.concat(parts).groupby(["date", "hour", "app"]).wh.sum().unstack(fill_value=0).reset_index()

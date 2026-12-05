@@ -1,9 +1,4 @@
-"""Specification curve: early-evening leverage in every run, sorted, with the run settings below.
-
-    python multiverse/spec_curve.py
-
-Output: multiverse/output/spec_curve.png
-"""
+"""Plot early-evening leverage for each matched run with its settings below."""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -35,10 +30,10 @@ top.grid(axis="y", alpha=0.3)
 y = 0
 ticks = []
 for choice, options in STRIP:
-    for o in options:
-        on = d[choice].astype(str) == str(o)
+    for option in options:
+        on = d[choice].astype(str) == str(option)
         bottom.scatter(d.index[on], [y] * on.sum(), marker="|", s=60, color="black")
-        ticks.append((y, f"{choice}: {labels.get(o, o)}"))
+        ticks.append((y, f"{choice}: {labels.get(option, option)}"))
         y -= 1
     y -= 0.6
 bottom.set_yticks([t[0] for t in ticks], [t[1] for t in ticks], fontsize=8)

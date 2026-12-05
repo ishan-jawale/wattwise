@@ -1,16 +1,4 @@
-"""Build the Viz 2 data files for one enhanced home.
-
-    .venv/bin/python viz2/prep_home.py --home 62
-
-Run from the project folder. Writes viz2/data/home{N}/:
-  overview.json      one row per local day: kWh per series, routine label, mean room temperatures
-  YYYY-MM.json       1-minute power (W) per series and 10-minute room temperatures (tenths of a degree C)
-
-All times are Europe/London wall-clock time. The spring clock-change hour is empty and
-the autumn repeated hour is averaged, so each month is a plain minute grid.
-Plug readings come at irregular times: each reading is held until the next one, for at
-most 65 minutes (IDEAL docs: "reading on change (or approx every hour)"). Same rule as clustering/appliances.py.
-"""
+"""Prepare daily totals and monthly power and temperature readings on the London clock."""
 import argparse
 import glob
 import json
@@ -26,7 +14,7 @@ GRID_S = 10
 
 
 def local_minutes(series_utc):
-    """UTC minute series -> London wall-clock minute series (autumn duplicate hour averaged)."""
+    """Convert to London clock time and average the repeated autumn hour."""
     idx = series_utc.index.tz_localize("UTC").tz_convert("Europe/London").tz_localize(None)
     return series_utc.groupby(idx).mean()
 
@@ -60,9 +48,7 @@ def temp_10min(path):
         select time_bucket(interval 10 minute, ts) as m, avg(v) as v
         from read_csv('{path}', header=false, columns={{'ts': 'TIMESTAMP', 'v': 'DOUBLE'}})
         group by 1 order by 1""").df()
-    s = df.set_index("m").v
-    idx = s.index.tz_localize("UTC").tz_convert("Europe/London").tz_localize(None)
-    return s.groupby(idx).mean()
+    return local_minutes(df.set_index("m").v)
 
 
 def ints(a):
@@ -80,7 +66,7 @@ def main():
     for f in sorted(glob.glob(f"{SENSORS}/home{home}_*electric-appliance*.csv.gz")):
         name = f.split("_")[-1].removesuffix(".csv.gz")
         s = plug_minutes(f)
-        # two plugs of one type (e.g. a replaced sensor): add them
+        # A replacement sensor can leave two files for one appliance type.
         plugs[name] = plugs[name].add(s, fill_value=0) if name in plugs else s
         print(f"plug {name}: {len(s)} minutes")
     mains = mains_minutes(home)
@@ -97,7 +83,7 @@ def main():
     grid = pd.date_range(start, end, freq="min", inclusive="left")
     P = pd.DataFrame({k: v.reindex(grid).fillna(0) for k, v in plugs.items()})
     m = mains.reindex(grid)
-    P[m.isna()] = np.nan  # no whole-home reading -> no stack either
+    P[m.isna()] = np.nan  # The stack needs a mains reading to show the remaining load.
     other = (m - P.sum(axis=1, min_count=1)).clip(lower=0)
     tgrid = pd.date_range(start, end, freq="10min", inclusive="left")
     T = pd.DataFrame({k: v.reindex(tgrid) for k, v in temps.items()})
@@ -127,7 +113,7 @@ def main():
         key = d.strftime("%Y-%m-%d")
         days.append({"date": key, "coverage": round(float(cover[d]), 3), "routine": int(routine[key]) if key in routine else None,
                      "kwh": {k: (None if np.isnan(kwh.at[d, k]) else round(float(kwh.at[d, k]), 3)) for k in series + ["mains"]},
-                     "temp": {k: (None if d not in tday.index or np.isnan(tday.at[d, k]) else round(float(tday.at[d, k]), 1)) for k in temps}})
+                     "temp": {k: (None if np.isnan(tday.at[d, k]) else round(float(tday.at[d, k]), 1)) for k in temps}})
     home_row = pd.read_csv("data/ideal/metadata/home.csv", encoding="utf-8-sig").query("homeid == @home").iloc[0]
     meta = {"home": home, "series": series, "rooms": list(temps), "routines": names.to_dict(),
             "hometype": home_row.hometype, "residents": int(home_row.residents), "location": home_row.location,

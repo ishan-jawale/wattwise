@@ -1,14 +1,4 @@
-"""Bootstrap over homes on the reference settings: is a routine's leverage driven by a few homes?
-
-    python multiverse/bootstrap.py
-
-100 times: draw 252 homes with replacement, take all their retained home-days (a home
-drawn twice counts twice), refit k-means k = 5 (n_init 5), match the clusters to the
-reference routines and compute leverage on 17:00-20:00.
-
-Output: multiverse/output/bootstrap.csv (one row per resample x routine) and a printed
-2.5-97.5% interval per routine.
-"""
+"""Resample homes with replacement to see how peak leverage depends on which homes are included."""
 import sys
 
 import numpy as np
@@ -42,7 +32,8 @@ def one(i):
              "days_share": (labels == c).mean(), "match_distance": distance[c]} for c in range(5)]
 
 
-out = pd.DataFrame([r for rs in Parallel(n_jobs=7)(delayed(one)(i) for i in range(100)) for r in rs])
+resamples = Parallel(n_jobs=7)(delayed(one)(i) for i in range(100))
+out = pd.DataFrame([row for sample in resamples for row in sample])
 out.round(4).to_csv("multiverse/output/bootstrap.csv", index=False)
 ci = out.groupby("routine")["leverage"].quantile([0.025, 0.5, 0.975]).unstack().round(2)
 print(ci.sort_values(0.5, ascending=False).to_string())

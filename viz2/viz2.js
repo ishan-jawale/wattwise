@@ -1,6 +1,4 @@
-// Viz 2: one enhanced home's appliance power under its whole-home total,
-// room-temperature strips, and an overview strip with a brush. Data from prep_home.py.
-// Plug types differ by home. Colour by appliance group, so the same kind of load has the same colour in every home.
+// Use the same colour for an appliance group across homes.
 const GROUP = {
   fridgefreezer: "cold", freezer: "cold", fridge: "cold",
   washingmachine: "laundry", washingmachinetumbledrier: "laundry", tumbledrier: "laundry",
@@ -57,7 +55,7 @@ function monthKeys(d0, d1) {
   return keys;
 }
 
-// Mean of each series per bin over [d0, d1). Bins keep the number of points near MAX_POINTS.
+// Bin the readings so long ranges do not overload the chart.
 async function binned(d0, d1) {
   const docs = await Promise.all(monthKeys(d0, d1).map(loadMonth));
   const total = Math.round((d1 - d0) / MIN);
@@ -66,7 +64,9 @@ async function binned(d0, d1) {
   for (let b = 0; b < Math.ceil(total / step); b++) {
     const t = d0.getTime() + b * step * MIN;
     const row = { t: new Date(t), minutes: step, mains: null };
-    let n = 0, mains = 0; const sums = Object.fromEntries(KEYS.map(k => [k, 0]));
+    let count = 0;
+    let mains = 0;
+    const sums = Object.fromEntries(KEYS.map(k => [k, 0]));
     for (let i = 0; i < step; i++) {
       const tm = t + i * MIN;
       const doc = docs.find(d => tm >= d.t0 && tm < d.t0 + d.n * MIN);
@@ -74,12 +74,13 @@ async function binned(d0, d1) {
       const j = (tm - doc.t0) / MIN;
       const m = doc.mains[j];
       if (m == null) continue;
-      n++; mains += m;
+      count++;
+      mains += m;
       for (const k of KEYS) sums[k] += doc.series[k] ? (doc.series[k][j] || 0) : 0;
     }
-    if (n) { row.mains = mains / n / 1000; for (const k of KEYS) row[k] = sums[k] / n / 1000; }
-    else for (const k of KEYS) row[k] = 0;
-    row.coverage = n / step;
+    if (count) row.mains = mains / count / 1000;
+    for (const k of KEYS) row[k] = count ? sums[k] / count / 1000 : 0;
+    row.coverage = count / step;
     rows.push(row);
   }
   const tstep = Math.max(10, Math.ceil(total / 500 / 10) * 10);
@@ -112,7 +113,6 @@ function setup() {
   x = x2.copy();
   y = d3.scaleLinear().range([dims.hf, 0]);
 
-  // focus chart
   focusSvg = d3.select("#focus").append("svg").attr("viewBox", `0 0 ${width} ${dims.hf + 26}`);
   const fg = focusSvg.append("g").attr("transform", `translate(${m.l},4)`);
   focusSvg.append("defs").append("clipPath").attr("id", "clip").append("rect").attr("width", dims.w).attr("height", dims.hf);
@@ -128,7 +128,6 @@ function setup() {
   const hit = fg.append("rect").attr("class", "hit").attr("width", dims.w).attr("height", dims.hf)
     .style("fill", "transparent").style("cursor", "grab");
 
-  // temperature strips
   const ht = meta.rooms.length * dims.rowH;
   tempSvg = d3.select("#temps").append("svg").attr("viewBox", `0 0 ${width} ${ht + 4}`);
   const tg = tempSvg.append("g").attr("transform", `translate(${m.l},2)`);
@@ -143,7 +142,6 @@ function setup() {
   tg.append("line").attr("class", "rule").attr("y1", 0).attr("y2", ht).style("stroke", "var(--fg)")
     .attr("stroke-dasharray", "3 3").attr("visibility", "hidden");
 
-  // context: daily kWh stacked, routine strip, brush
   const hc = dims.hc, strip = dims.strip;
   ctxSvg = d3.select("#context").append("svg").attr("viewBox", `0 0 ${width} ${hc + strip + 26}`);
   const cg = ctxSvg.append("g").attr("transform", `translate(${m.l},2)`);
@@ -212,7 +210,6 @@ async function draw(d0, d1) {
   const fg = focusSvg.select("g");
   y.domain([0, Math.max(0.5, d3.max(rows, r => r.mains || 0) * 1.05)]).nice();
 
-  // evening peak bands, one per day in view
   const bandDays = d3.utcDay.range(d3.utcDay.floor(d0), d1);
   fg.select(".bands").selectAll("rect").data(bandDays).join("rect")
     .attr("x", d => x(new Date(+d + 17 * 3600e3))).attr("width", d => x(new Date(+d + 20 * 3600e3)) - x(new Date(+d + 17 * 3600e3)))
@@ -237,12 +234,12 @@ async function draw(d0, d1) {
     .attr("y", d => d.i * dims.rowH).attr("height", dims.rowH - 2)
     .style("fill", d => d.v == null ? "var(--grid)" : tempColor(d.v));
 
-  legend(rows, d0, d1);
+  legend(rows);
   document.getElementById("status").textContent =
     `${rows.length} points, ${data.step}-minute bins · ${d3.format(".0%")(d3.mean(rows, r => r.coverage))} of minutes have a whole-home reading`;
 }
 
-function legend(rows, d0, d1) {
+function legend(rows) {
   const kwh = Object.fromEntries(KEYS.map(k => [k, d3.sum(rows, r => r[k] * r.minutes / 60)]));
   const mains = d3.sum(rows, r => (r.mains || 0) * r.minutes / 60);
   const peak = rows.filter(r => { const h = r.t.getUTCHours(); return h >= 17 && h < 20; });
@@ -316,7 +313,7 @@ async function loadHome(h) {
     .html(([c, n]) => `<span class="sw" style="background:var(--c${c})"></span>${n}`);
   d3.select("#routines").append("div").html(`<span class="sw" style="background:var(--grid)"></span>no label (day filtered out)`);
   setup();
-  // open on the last evening-peak day with plug data, with the day before and after
+  // Start where the user can see an evening peak with plug data.
   const evening = Object.entries(meta.routines).filter(([, n]) => n.includes("evening peak")).map(([c]) => +c);
   const peakDays = meta.days.filter(d => evening.includes(d.routine) && d.coverage > 0.9);
   const end = peakDays.length ? parseDay(peakDays[peakDays.length - 1].date) : parseDay(meta.days[meta.days.length - 2].date);

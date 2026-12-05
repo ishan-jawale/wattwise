@@ -1,23 +1,4 @@
-"""Simulate rooftop solar and a battery against every retained home-day.
-
-    python solar/simulate.py
-
-Load: hourly Wh = p00..p23 x daily_wh from the team's k = 5 home-days (local time).
-Solar: solar/data/solar_hourly.parquet (kWh per kWp for each IDEAL area), joined on the
-home's area (metadata/home.csv location) and local date and hour.
-
-Scenarios: panel size 2, 3, 4 kWp x direction south, east, west x battery 0, 5, 10 kWh
-x PVGIS raw or calibrated to PV_Live = 54 runs.
-
-Each hour: solar first covers the load directly. Surplus charges the battery (90% round
-trip, applied on charging) and the rest is exported. A deficit is taken from the battery,
-then from the grid. The battery starts every day empty and has no power limit.
-
-Outputs:
-  solar/output/days.parquet       one row per home-day per scenario (daily Wh totals)
-  solar/output/hourly_mean.csv    mean load, solar and grid import per hour, by routine,
-                                  season and scenario
-"""
+"""Simulate solar and storage on each retained home-day with an empty battery at midnight."""
 import os
 
 import numpy as np
@@ -31,7 +12,7 @@ SEASONS = {12: "winter", 1: "winter", 2: "winter", 3: "spring", 4: "spring", 5: 
 
 
 def simulate_day(load, pv, battery_kwh):
-    """load and pv are (days, 24) arrays in Wh. Returns a dict of (days, 24) arrays."""
+    """Take load and solar in Wh as (days, 24) arrays and return hourly flows."""
     soc = np.zeros(load.shape[0])
     cap = battery_kwh * 1000
     out = {k: np.zeros_like(load) for k in ["direct", "from_battery", "grid", "export"]}
@@ -39,6 +20,7 @@ def simulate_day(load, pv, battery_kwh):
         direct = np.minimum(load[:, h], pv[:, h])
         surplus = pv[:, h] - direct
         deficit = load[:, h] - direct
+        # Apply the round-trip loss when charging.
         charge = np.minimum(surplus, (cap - soc) / 0.9)
         soc = soc + charge * 0.9
         discharge = np.minimum(deficit, soc)
@@ -60,7 +42,7 @@ if __name__ == "__main__":
 
     solar = pd.read_parquet("solar/data/solar_hourly.parquet")
     solar = solar[solar["date"].isin(days["date"].unique())]
-    # retained days exclude clock-change days, so every date has exactly 24 local hours
+    # The retained dates exclude clock changes, so every day has 24 local hours.
     assert (solar.groupby(["area", "date"]).size() == 24).all()
     assert not solar.duplicated(["area", "date", "hour"]).any()
 
@@ -71,9 +53,9 @@ if __name__ == "__main__":
 
     day_rows = []
     hour_rows = []
+    rows = pd.MultiIndex.from_frame(days[["area", "date"]])
     for col in ["south", "east", "west", "south_cal", "east_cal", "west_cal"]:
         per_kwp = solar.pivot(index=["area", "date"], columns="hour", values=col)
-        rows = pd.MultiIndex.from_frame(days[["area", "date"]])
         per_kwp = per_kwp.loc[rows].to_numpy() * 1000  # Wh per kWp
         assert not np.isnan(per_kwp).any()
         direction = col.replace("_cal", "")
@@ -89,8 +71,8 @@ if __name__ == "__main__":
                 d["battery_kwh"] = battery
                 d["load_wh"] = load.sum(axis=1)
                 d["pv_wh"] = pv.sum(axis=1)
-                for k in ["direct", "from_battery", "grid", "export"]:
-                    d[k + "_wh"] = r[k].sum(axis=1)
+                for flow, wh in r.items():
+                    d[flow + "_wh"] = wh.sum(axis=1)
                 d["peak_load_wh"] = load[:, 17:20].sum(axis=1)
                 d["peak_grid_wh"] = r["grid"][:, 17:20].sum(axis=1)
                 day_rows.append(d)

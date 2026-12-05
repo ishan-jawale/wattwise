@@ -1,12 +1,4 @@
-"""What fills the evening peak window on evening-peak days, across all enhanced homes.
-
-    .venv/bin/python clustering/appliances_all.py
-
-For each enhanced home, compares the 17:00-20:00 energy on its evening-peak days (routines with
-L > 1 in the full-period run) with its other labelled days, split into appliance groups.
-Whole-home energy is wattwise hourly load; plug energy uses the hold rule in appliances.py.
-Writes clustering/output/appliance_peak_by_home.csv and appliance_peak_summary.csv.
-"""
+"""Compare 17:00-20:00 appliance energy on evening-peak and other labelled days."""
 import glob
 
 import pandas as pd
@@ -29,13 +21,13 @@ MIN_DAYS = 10  # need this many evening-peak days and other days in a home
 
 
 def plug_peak_wh(home):
-    """Plug energy (Wh) per local date and appliance group, 17:00-20:00 only, and which
-    groups reported at all on each date (a plug with no reading that day was offline)."""
+    """Return peak Wh and mark which plug groups reported at any time that day."""
     parts, seen = [], []
     for f in glob.glob(f"{SENSORS}/home{home}_*electric-appliance*.csv.gz"):
         group = GROUP_OF[f.split("_")[-1].removesuffix(".csv.gz")]
         d = pd.read_csv(f, header=None, names=["ts", "w"], parse_dates=["ts"])
-        d["wh"] = d.w * d.ts.diff().dt.total_seconds().shift(-1).clip(upper=HOLD_S).fillna(0) / 3600
+        held_seconds = d.ts.diff().dt.total_seconds().shift(-1).clip(upper=HOLD_S).fillna(0)
+        d["wh"] = d.w * held_seconds / 3600
         t = d.ts.dt.tz_localize("UTC").dt.tz_convert("Europe/London")
         seen.append(pd.DataFrame({"date": t.dt.strftime("%Y-%m-%d").unique(), "group": group}))
         keep = t.dt.hour.isin(PEAK_HOURS)
@@ -44,7 +36,7 @@ def plug_peak_wh(home):
         return None, None
     wh = pd.concat(parts).groupby(["date", "group"]).wh.sum().unstack(fill_value=0)
     online = pd.concat(seen).drop_duplicates().assign(on=True).pivot(index="date", columns="group", values="on")
-    return wh, online.notna() & online.astype(bool, errors="ignore").fillna(False).astype(bool)
+    return wh, online.notna()
 
 
 def main():
@@ -70,9 +62,9 @@ def main():
         d["evening"] = d.cluster.isin(evening)
         for ev, g in d.groupby("evening"):
             row = {"homeid": home, "evening": ev, "days": len(g), "peak_wh": g.peak_wh.mean()}
-            for grp in GROUPS:  # mean over the days this group's plugs were online only
+            for grp in GROUPS:
                 days_on = on.loc[g.index, grp] if grp in on else pd.Series(False, index=g.index)
-                vals = g[grp] if grp in g else pd.Series(0.0, index=g.index)  # online but no peak-hour reading = 0 Wh
+                vals = g[grp] if grp in g else pd.Series(0.0, index=g.index)  # A plug can report outside peak hours only.
                 row[grp] = vals[days_on].mean() if days_on.sum() >= MIN_DAYS else float("nan")
                 row[f"{grp}_days"] = int(days_on.sum())
             row["has"] = " ".join(grp for grp in GROUPS if grp in plugs.columns)
@@ -91,7 +83,7 @@ def main():
                     "extra_wh_mean": diff.mean(), "extra_wh_median": diff.median()})
     summ = pd.DataFrame(out)
     extra_total = summ.loc[summ.part == "peak_wh", "extra_wh_mean"].iloc[0]
-    summ["share_of_extra"] = summ.extra_wh_mean / extra_total  # rough: groups are averaged over different homes
+    summ["share_of_extra"] = summ.extra_wh_mean / extra_total  # Each group can cover a different set of homes.
     summ.to_csv(OUT / "appliance_peak_summary.csv", index=False)
     print(f"{len(homes_ok)} enhanced homes with >= {MIN_DAYS} evening-peak and other days")
     print(summ.round(2).to_string(index=False))

@@ -1,12 +1,4 @@
-"""Download hourly PVGIS solar output for the 5 IDEAL areas, 2016 to 2018, for 1 kWp.
-
-    python solar/fetch_pvgis.py
-
-IDEAL only gives each home's area (home.location). Each area is placed at the town IDEAL
-uses as its weather centre (metadata/location.csv). One call per area and roof direction
-(south, east, west). Rooftop mounting, 35 degree tilt, 14% system loss.
-Raw JSON goes to solar/data/raw/, a rerun skips files already there.
-"""
+"""Download hourly PVGIS output using the weather centre for each IDEAL area."""
 import json
 import os
 import time
@@ -38,4 +30,4 @@ for area, (lat, lon) in AREAS.items():
         hours = data["outputs"]["hourly"]
         kwh = sum(h["P"] for h in hours) / 1000 / 3
         print(f"{area} {direction}: {len(hours)} hours, {kwh:.0f} kWh per kWp per year")
-        time.sleep(1)  # PVGIS allows about 30 calls a second, stay well below
+        time.sleep(1)  # Stay below the PVGIS request limit.

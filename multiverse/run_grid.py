@@ -1,17 +1,4 @@
-"""Run the 72-run multiverse: coverage x k x algorithm x days x peak definition.
-
-    python multiverse/run_grid.py
-
-Every run filters the home-days, clusters their 24 hourly shares, computes each
-cluster's peak leverage, matches the clusters to the 5 reference routines (Hungarian
-assignment on mean profiles) and measures agreement with the reference labels (ARI on
-shared home-days). See multiverse/TODO.md for the decisions.
-
-Outputs:
-  multiverse/output/runs.csv        one row per run
-  multiverse/output/routines.csv    one row per run x cluster (leverage, match, mean profile)
-  multiverse/output/labels.parquet  run x home-day cluster labels (git ignores it)
-"""
+"""Compare peak leverage across choices for coverage, k, clustering, day type and peak hours."""
 import itertools
 import os
 import time
@@ -38,7 +25,7 @@ def run_id(coverage, k, algorithm, days, peak):
 
 
 def filter_days(profiles, coverage, days):
-    """Same filters as clean_data.ipynb, with the coverage threshold and day type as choices."""
+    """Use the notebook's filters with a selectable coverage threshold and day type."""
     p = profiles[profiles["complete"] & (profiles["min_hour_coverage"] >= coverage)
                  & ~profiles["is_dst_change"] & (profiles["date"] != "2018-04-17")]
     if days == "weekdays":
@@ -56,13 +43,10 @@ def cluster(X, k, algorithm):
 
 
 def peak_wh(p, peak):
-    """Wh of each home-day in the peak hours. Returns (peak Wh per home-day, peak mask)."""
+    """Return peak Wh per home-day and, for top5 only, the date-by-hour peak mask."""
     wh = p[HOURS].to_numpy() * p["daily_wh"].to_numpy()[:, None]
     if peak == "fixed":
-        mask = np.zeros(24, dtype=bool)
-        mask[17:20] = True
-        return wh[:, mask].sum(axis=1), None
-    # mean Wh per home in every (date, hour), then keep the top 5% of cells
+        return wh[:, 17:20].sum(axis=1), None
     per_date = pd.DataFrame(wh, columns=range(24)).groupby(p["date"].to_numpy()).mean()
     cut = np.quantile(per_date.to_numpy().ravel(), 0.95)
     is_peak = per_date >= cut
@@ -79,8 +63,7 @@ def leverage(daily_wh, peak, labels, k):
 
 
 def match(profiles, reference_profiles):
-    """Hungarian assignment of run clusters to reference routines by Euclidean distance.
-    Returns, for each run cluster, the reference routine id (or -1) and the distance."""
+    """Match by Euclidean distance with Hungarian assignment. Unmatched clusters get ID -1."""
     cost = np.sqrt(((profiles[:, None, :] - reference_profiles[None, :, :]) ** 2).sum(axis=2))
     rows, cols = linear_sum_assignment(cost)
     matched = np.full(len(profiles), -1)
@@ -134,7 +117,7 @@ if __name__ == "__main__":
     reference = reference[["homeid", "date", "cluster"]].rename(columns={"cluster": "reference"})
 
     grid = list(itertools.product(COVERAGE, KS, ALGORITHMS, DAYS, PEAKS))
-    # k-Shape runs are slow, so start them first
+    # Start k-Shape first because it takes longer.
     grid.sort(key=lambda g: g[2] != "kshape")
     print(len(grid), "runs", flush=True)
     results = Parallel(n_jobs=7)(delayed(one_run)(profiles, reference, reference_profiles, *g) for g in grid)

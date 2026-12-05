@@ -1,31 +1,4 @@
-"""Summarize the solar scenarios by routine, by home and by area.
-
-    python solar/summarize.py
-
-Reads solar/output/days.parquet (from simulate.py).
-
-Routine measures (energy-weighted, summed over home-days before dividing):
-  solar_share_of_use   (direct + from battery) / load
-  solar_share_of_peak  1 - grid in 17:00-20:00 / load in 17:00-20:00
-  self_use_share       (direct + from battery) / solar produced
-
-Home measures (calibrated solar only). "Saved" means kWh the home did not buy from the
-grid: solar used directly plus battery output. Set-up cost is not counted.
-  Bill money   = saved kWh x the home's unit price.
-  Export money = exported kWh x 5p, about the Feed-in Tariff export rate in 2016-18.
-  Total money  = bill money + export money.
-  Per year: for each season, the home's mean daily value x the days in that season,
-  summed over the 4 seasons. Only for homes with retained days in all 4 seasons
-  (full_year = True). Every home also gets totals over its retained days.
-  Price: the median IDEAL tariff for the home, kept only between 8p and 30p per kWh.
-  Homes without one get the median of the kept prices (price_source = "median").
-
-Outputs:
-  solar/output/summary.csv       scenario x routine x season
-  solar/output/home_year.csv     scenario x home: per-year and over-the-days totals
-  solar/output/home_month.csv    scenario x home x calendar month: mean kWh per day
-  solar/output/area_summary.csv  scenario x area
-"""
+"""Summarize solar by routine, home and area. Annual estimates require data from all four seasons."""
 import pandas as pd
 
 days = pd.read_parquet("solar/output/days.parquet")
@@ -34,14 +7,6 @@ sums = ["load_wh", "pv_wh", "direct_wh", "from_battery_wh", "grid_wh", "export_w
         "peak_load_wh", "peak_grid_wh"]
 
 
-def measures(g):
-    g["solar_share_of_use"] = (g["direct_wh"] + g["from_battery_wh"]) / g["load_wh"]
-    g["solar_share_of_peak"] = 1 - g["peak_grid_wh"] / g["peak_load_wh"]
-    g["self_use_share"] = (g["direct_wh"] + g["from_battery_wh"]) / g["pv_wh"]
-    return g
-
-
-# ---------- by routine and season ----------
 parts = []
 for by in [["routine", "season"], ["routine"], ["season"], []]:
     g = days.groupby(scenario + by, as_index=False)[sums].sum()
@@ -51,11 +16,14 @@ for by in [["routine", "season"], ["routine"], ["season"], []]:
         g["routine"] = "All"
     if "season" not in by:
         g["season"] = "all"
-    parts.append(measures(g))
+    used_wh = g["direct_wh"] + g["from_battery_wh"]
+    g["solar_share_of_use"] = used_wh / g["load_wh"]
+    g["solar_share_of_peak"] = 1 - g["peak_grid_wh"] / g["peak_load_wh"]
+    g["self_use_share"] = used_wh / g["pv_wh"]
+    parts.append(g)
 summary = pd.concat(parts, ignore_index=True)
 summary.to_csv("solar/output/summary.csv", index=False)
 
-# ---------- by home ----------
 cal = days[days["calibrated"]].copy()
 cal["saved_wh"] = cal["direct_wh"] + cal["from_battery_wh"]
 values = ["load_wh", "pv_wh", "saved_wh", "export_wh"]
@@ -91,6 +59,7 @@ for v in values:
     out[name + "_kwh_year"] = (homes[v + "_year"] / 1000).where(homes["full_year"])
 out["saved_pounds_days"] = out["saved_kwh_days"] * out["price_pence"] / 100
 out["saved_pounds_year"] = out["saved_kwh_year"] * out["price_pence"] / 100
+# Use 5p per exported kWh, close to the 2016-18 Feed-in Tariff export rate.
 out["export_pounds_days"] = out["export_kwh_days"] * 5 / 100
 out["export_pounds_year"] = out["export_kwh_year"] * 5 / 100
 out["total_pounds_days"] = out["saved_pounds_days"] + out["export_pounds_days"]
@@ -106,7 +75,6 @@ for v in values:
 month = month.drop(columns=values)
 month.round(3).to_csv("solar/output/home_month.csv", index=False)
 
-# ---------- by area ----------
 yields = pd.read_csv("solar/output/area_yield.csv", index_col="area")
 full = out[out["full_year"]]
 area = out.groupby(scenario + ["area"], as_index=False).agg(
@@ -122,8 +90,7 @@ area = area.merge(full.groupby(scenario + ["area"], as_index=False).agg(
     total_saved_pounds_year=("saved_pounds_year", "sum")), on=scenario + ["area"], how="left")
 area["kwh_per_kwp_year"] = [yields.loc[a, d + "_cal"] for a, d in zip(area["area"], area["direction"])]
 
-# typical home per year: pool all home-days in the area by season, so areas without
-# full-year homes (Fife) still get a value. Mean per home-day x days in the season.
+# Pool homes by season so the area can use data from homes with partial years.
 cal["pounds"] = cal["saved_wh"] / 1000 * cal["homeid"].map(price).fillna(fallback) / 100
 pooled = cal.groupby(scenario + ["area", "season"], as_index=False).agg(
     days=("date", "size"), pv_wh=("pv_wh", "sum"), saved_wh=("saved_wh", "sum"),
@@ -134,7 +101,7 @@ pooled = pooled.groupby(scenario + ["area"], as_index=False).agg(
     seasons=("season", "size"), typical_pv_kwh_year=("pv_wh", "sum"),
     typical_saved_kwh_year=("saved_wh", "sum"), typical_load_kwh_year=("load_wh", "sum"),
     typical_export_kwh_year=("export_wh", "sum"), typical_saved_pounds_year=("pounds", "sum"))
-# Fife's homes joined in Dec 2017, so Fife has no autumn days and no per-year value
+# Fife has no autumn data because its homes joined in December 2017.
 for v in ["typical_pv_kwh_year", "typical_saved_kwh_year", "typical_load_kwh_year", "typical_export_kwh_year",
           "typical_saved_pounds_year"]:
     pooled[v] = pooled[v].where(pooled["seasons"] == 4)
@@ -147,7 +114,6 @@ area["all_homes_saved_pounds_year"] = area["typical_saved_pounds_year"] * area["
 area["all_homes_total_pounds_year"] = area["typical_total_pounds_year"] * area["homes"]
 area.round(2).to_csv("solar/output/area_summary.csv", index=False)
 
-# ---------- headline: 3 kWp, south ----------
 pick = lambda d: d[(d["direction"] == "south") & (d["kwp"] == 3)]
 s = summary[(summary["direction"] == "south") & summary["calibrated"] & (summary["kwp"] == 3)]
 print("3 kWp south, calibrated. Share of use / share of 5-8 pm peak covered by solar")

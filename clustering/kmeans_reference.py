@@ -1,13 +1,4 @@
-"""Reference k-means clustering of home-day load shapes, plus peak leverage.
-
-Follows docs/kmeans-plan.md, steps 1 to 11.
-
-    python clustering/kmeans_reference.py --window winter
-    python clustering/kmeans_reference.py --window full --k 5
-
-Without --k the script runs the k sweep (step 5) and stops, so k can be picked
-from the plots. Run from the project folder.
-"""
+"""Fit reference k-means routines and measure peak leverage. Omit --k to run the k sweep."""
 import argparse
 import itertools
 import json
@@ -35,7 +26,7 @@ K_RANGE = range(3, 11)
 
 
 def progress(task, done, total, detail=""):
-    """Write OUT/progress.json so the live report can show how far a long run is."""
+    """Update the progress file read by the live report."""
     (OUT / "progress.json").write_text(json.dumps(
         {"task": task, "done": done, "total": total, "detail": detail}))
 
@@ -126,7 +117,7 @@ def sweep_k(X, window):
     rows, centers = [], {}
     for n, k in enumerate(K_RANGE):
         progress(f"k sweep, {window}", n, len(K_RANGE), f"fitting k = {k}")
-        km = KMeans(n_clusters=k, init="k-means++", n_init=10, random_state=SEED).fit(X)
+        km = fit(X, k, SEED)
         rows.append({
             "k": k,
             "inertia": km.inertia_,
@@ -165,7 +156,7 @@ def fit(X, k, seed):
 
 
 def relabel_by_peak_hour(km):
-    """Sort clusters by the hour of their centroid maximum, so ids are stable across runs."""
+    """Use peak-hour order to give clusters consistent IDs."""
     order = np.argsort(km.cluster_centers_.argmax(axis=1), kind="stable")
     new_id = np.empty_like(order)
     new_id[order] = np.arange(len(order))
@@ -242,7 +233,7 @@ def main():
     ari_med, ari_min = seed_stability(X, k)
     print(f"  ARI over 10 seeds: median {ari_med:.3f}, min {ari_min:.3f}")
 
-    # Leverage on all kept days (before balancing): assign each to the nearest reference centroid.
+    # Use all retained days so the home cap does not affect leverage.
     full["cluster"] = np.argmin(((features(full)[:, None, :] - centers[None]) ** 2).sum(axis=2), axis=1)
 
     print("step 8: describe routines")

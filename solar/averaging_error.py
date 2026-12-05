@@ -1,19 +1,4 @@
-"""How much do hourly averages overstate direct solar self-use? (Wright and Firth 2007)
-
-    python solar/averaging_error.py
-
-Takes the 3 homes with the most retained home-days (62, 68, 64), downloads only their
-1-second mains files from IDEAL DataShare into solar/data/mains/ (git ignores it),
-and compares, on their retained home-days, for 3 kWp south, calibrated, no battery:
-
-  hourly:  min(mean load in the hour, solar in the hour)
-  second:  mean over the hour's seconds of min(load that second, solar in the hour)
-
-Solar is only hourly, so it is held flat inside each hour. This measures the error from
-averaging the load only. Cloud changes inside an hour would add to it.
-
-Output: solar/output/averaging_error.csv, one row per home.
-"""
+"""Compare hourly with per-second solar self-use at three homes, holding solar flat within each hour."""
 import io
 import sys
 import zipfile
@@ -50,7 +35,7 @@ for home in HOMES:
     files[home] = dest
 
 days = pd.read_csv("wattwise/clustering/data/homeday_profiles_clustered.csv", usecols=["homeid", "date"])
-# homes 62, 68 and 64 are all in Edinburgh
+# All three homes use the Edinburgh solar series.
 solar = pd.read_parquet("solar/data/solar_hourly.parquet", columns=["area", "date", "hour", "south_cal"])
 solar = solar[solar["area"] == "Edinburgh"]
 solar["pv_w"] = solar["south_cal"] * 3 * 1000  # kWh in one hour for 3 kWp = mean W
@@ -73,11 +58,12 @@ for home in HOMES:
     h["hourly_direct_w"] = np.minimum(h["load_w"], h["pv_w"])
     hourly = h["hourly_direct_w"].sum()
     second = h["second_direct_w"].sum()
+    load_wh = h["load_w"].sum()
     rows.append({"homeid": home, "home_days": h.index.get_level_values("date").nunique(),
-                 "load_kwh": h["load_w"].sum() / 1000,
+                 "load_kwh": load_wh / 1000,
                  "direct_kwh_hourly": hourly / 1000, "direct_kwh_second": second / 1000,
-                 "share_of_use_hourly": hourly / h["load_w"].sum(),
-                 "share_of_use_second": second / h["load_w"].sum(),
+                 "share_of_use_hourly": hourly / load_wh,
+                 "share_of_use_second": second / load_wh,
                  "overstatement": hourly / second - 1})
     print(rows[-1], flush=True)
 
