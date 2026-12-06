@@ -257,10 +257,9 @@
     .run-banner:empty { display: none; }
     .run-banner button { margin-left: 8px; font-size: 13px; padding: 2px 10px; }
     .card .run-range { margin-top: 6px; }
-    #multi-curve, #multi-effect, #multi-run { overflow-x: auto; }
+    #multi-curve, #multi-effect { overflow-x: auto; }
     #multi-curve svg { min-width: 760px; }
     #multi-effect svg { min-width: 620px; }
-    #multi-run svg { min-width: 760px; }
     #multi-curve .run { cursor: pointer; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 14px 0 4px; }
     .tile { border: 1px solid #e2e7ed; border-radius: 12px; padding: 12px 14px; }
@@ -330,7 +329,7 @@
     <p class="note">We ran <span id="multi-n">72</span> combinations of coverage threshold, group count, clustering method, day selection and peak definition. Early evening's peak concentration exceeds ×1 in 71 runs.</p>
 
     <h3 class="solar-sub">Count the runs above ×1</h3>
-    <p class="note" style="margin-top:0">Each dot is one run with a group matched to the selected routine. Above ×1, the routine accounts for a greater share of peak electricity than of all-day electricity. Click any dot to inspect its run.</p>
+    <p class="note" style="margin-top:0">Each dot is one run with a group matched to the selected routine. Above ×1, the routine accounts for a greater share of peak electricity than of all-day electricity. Click a dot to overlay that run on the routine cards and peak contribution chart.</p>
     <div class="solar-controls" id="multi-routine"></div>
     <p class="note" id="multi-count" aria-live="polite"></p>
     <label class="note"><input type="checkbox" id="multi-settings"> Show the settings grid below the dots</label>
@@ -339,11 +338,6 @@
     <h3 class="solar-sub">Which setting changes peak concentration most?</h3>
     <p class="note" style="margin-top:0">Each dot is the median across runs using that option. For early evening, the largest difference comes from the clustering method (×1.59 for k-means, ×1.13 for k-Shape).</p>
     <div id="multi-effect"></div>
-
-    <h3 class="solar-sub" id="multi-run-title">Groups in the selected run</h3>
-    <p class="note" id="multi-run-note"></p>
-    <p class="note">Solid lines show the selected run's profiles. Dashed lines show their closest matches in the reference run.</p>
-    <div id="multi-run"></div>
   </section>
 
   <!-- 4. Inside the evening peak: one home's appliances -->
@@ -1414,7 +1408,6 @@
       d3.selectAll("#multi-routine button").attr("aria-pressed", v => v === multi.routine);
       drawMultiCurve();
       drawMultiEffect();
-      drawMultiRun();
       linkRun();
     }
 
@@ -1545,41 +1538,6 @@
       // Put values on the right so nearby dots do not cover their labels.
       row.append("text").attr("x", width - right + 24).attr("y", 4).attr("font-size", 12).attr("fill", "#263238")
         .text(d => d.points.map(pt => `${d.c.text(pt.o)} ×${lev(pt.v)}`).join("   ·   "));
-    }
-
-    function drawMultiRun() {
-      const run = multi.runs.find(r => r.run_id === multi.run);
-      const rows = multi.byRun.get(multi.run).slice().sort((a, b) => b.leverage - a.leverage);
-      const ref = new Map(multi.byRun.get(multi.reference.run_id).map(d => [d.routine, d]));
-      d3.select("#multi-run-title").text(run.is_reference ? "Groups in the reference run" : "Groups in the selected run");
-      d3.select("#multi-run-note").html(`<strong>${runText(run)}</strong> · ${d3.format(",")(run.home_days)} home-days · ` +
-        `agreement with reference ${d3.format(".2f")(run.ari)}.` +
-        (run.peak === "top5" ? " Peak uses the busiest 5% of hours. Shading marks 5–8 pm." : ""));
-      const cols = 3, panelW = 320, panelH = 170, gapX = 20, gapY = 16;
-      const width = cols * panelW + (cols - 1) * gapX, height = Math.ceil(rows.length / cols) * (panelH + gapY);
-      const ymax = d3.max(rows.concat([...ref.values()]), d => d3.max(HOUR_COLS, h => d[h]));
-      const x = d3.scaleLinear().domain([0, 23]).range([36, panelW - 10]);
-      const y = d3.scaleLinear().domain([0, ymax]).nice().range([panelH - 24, 52]);
-      const line = d3.line().x((v, i) => x(i)).y(v => y(v)).curve(d3.curveMonotoneX);
-      const svg = d3.select("#multi-run").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${height}`);
-      svg.selectAll("*").remove();
-      const panel = svg.selectAll("g.panel").data(rows).join("g").attr("class", "panel")
-        .attr("transform", (d, i) => `translate(${(i % cols) * (panelW + gapX)},${Math.floor(i / cols) * (panelH + gapY)})`);
-      panel.append("rect").attr("width", panelW).attr("height", panelH).attr("rx", 12).attr("fill", "white")
-        .attr("stroke", "#e2e7ed");
-      panel.append("rect").attr("x", x(17)).attr("width", x(20) - x(17)).attr("y", 52).attr("height", panelH - 76)
-        .attr("fill", "#f6efe0");
-      panel.append("rect").attr("width", panelW).attr("height", 4).attr("rx", 2).attr("fill", d => multiColor(d.routine));
-      panel.append("text").attr("x", 14).attr("y", 24).attr("font-size", 14).attr("font-weight", 600).text(d => multiName(d.routine));
-      panel.append("text").attr("x", 14).attr("y", 42).attr("font-size", 12).attr("fill", "#667085")
-        .text(d => `peak concentration ×${lev(d.leverage)} · ${d3.format(".0%")(d.days_share)} of days · peaks at ${d.peak_hour}:00`);
-      panel.append("path").attr("d", d => ref.has(d.routine) ? line(HOUR_COLS.map(h => ref.get(d.routine)[h])) : null)
-        .attr("fill", "none").attr("stroke", "#9aa5ae").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 3");
-      panel.append("path").attr("d", d => line(HOUR_COLS.map(h => d[h]))).attr("fill", "none")
-        .attr("stroke", d => multiColor(d.routine)).attr("stroke-width", 2.5);
-      panel.append("g").attr("transform", `translate(0,${panelH - 24})`)
-        .call(d3.axisBottom(x).tickValues([0, 6, 12, 17, 20, 23]).tickFormat(h => `${h}h`).tickSize(3))
-        .call(g => g.select(".domain").attr("stroke", "#d5dde4")).selectAll("text").attr("font-size", 10);
     }
 
     // Show the chosen run in the routine cards and peak bars.
