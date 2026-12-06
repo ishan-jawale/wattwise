@@ -345,26 +345,21 @@
 
   <div class="intro">
     <p class="note" style="margin:0;font-size:16px;color:#263238">
-      The grid has to be built for the busiest hours, 5–8 pm, not for the average day. Households do not all live the same day,
-      so we ask <b>which kinds of household day put the most load into that window</b>, and whether that answer survives
-      when we change how we analyse the data.
+      WattWise groups days by when households use electricity, compares their contributions to the
+      <b>5–8 pm window</b>, and tests which findings hold up when the analysis changes.
     </p>
     <p class="answer">
-      <b>Answer:</b> days with an <b>early-evening routine</b> are 21% of all electricity use but 34% of the 5–8 pm use,
-      so they weigh 1.6 times their fair share. That stays true in 71 of 72 alternative analyses. Rooftop solar cannot
-      cover this load in winter, because the sun sets before 5 pm.
+      <b>Early-evening days</b> account for 21% of all electricity use and 34% of 5–8 pm use.
+      Steady days supply the most electricity in that window, at 35%. The appliance explorer lets you inspect
+      individual days, and the solar simulation tests how much evening demand panels and a battery could cover.
     </p>
     <nav class="pipeline" aria-label="How WattWise was built">
       <a href="#sec-data"><b>Measure</b>1-second whole-home power from 255 IDEAL homes (2016–18)</a>
       <a href="#sec-data"><b>Turn into days</b>33,905 complete home-days, each a 24-hour shape</a>
       <a href="#sec-data"><b>Group</b>k-means finds 5 daily routines</a>
-      <a href="#peak-heading"><b>Weigh</b>leverage = share of peak ÷ share of use</a>
+      <a href="#peak-heading"><b>Compare</b>total use and 5–8 pm use by routine</a>
       <a href="#multi-heading"><b>Stress-test</b>repeat everything 72 ways</a>
     </nav>
-    <p class="note" style="margin:0">
-      Each chart has a grey guide box: the question it answers, how to read it, what you can click, the data behind it and how we made it.
-      Sections 1–3 are the main story. Sections 4 and 5 explain the peak and test one answer to it.
-    </p>
   </div>
 
   <!-- 1. Daily routines found (from viz1.html) -->
@@ -373,11 +368,9 @@
     <h2 style="margin:0;font-size:26px">Daily routines found</h2>
     <p class="run-banner"></p>
     <dl class="guide">
-      <dt>Question</dt><dd>What kinds of day do households have?</dd>
-      <dt>How to read</dt><dd>One card per routine. The line is the average share of the day's electricity used in each hour; the band holds the middle 50% of days. The shaded strip is 5–8 pm. All cards share one scale.</dd>
-      <dt>Data</dt><dd>IDEAL whole-home meter, one reading per second, 255 homes. We sum it into hourly energy and keep a day only if every hour has at least 80% of its readings: 33,905 home-days from 252 homes.</dd>
-      <dt>How we made it</dt><dd>Each day becomes 24 numbers (the share of that day's use in each hour), so a big house and a small flat with the same timing look alike. k-means groups these shapes into 5 routines. We named each routine after its average shape.</dd>
-      <dt>Takeaway</dt><dd class="take">One home can follow different routines on different days, so we group days, not homes.</dd>
+      <dt>What it shows</dt><dd>Five patterns in when households use electricity. The same home can have a morning routine one day and an evening routine the next.</dd>
+      <dt>How to read</dt><dd>The line shows the average share of a day's electricity used in each hour. The coloured band shows the middle 50% of days at each hour. Compare where the curves rise relative to the shaded 5–8 pm window. A dashed line appears for a matching group from a run you select in section 3.</dd>
+      <dt>Data and method</dt><dd>We convert second-by-second readings to hourly energy and keep days with at least 80% coverage in every hour. K-means groups the 33,905 retained days from 252 homes by hourly share, giving days with similar timing a similar profile even if their total use differs.</dd>
     </dl>
     <p class="note">
       <span class="peak-key"></span>
@@ -385,9 +378,7 @@
     </p>
     <div id="cards"></div>
     <footer class="note">
-      Line: average daily profile. Band: middle 50% of values at each hour.<br>
-      Each chart uses the same scale. Percentages below the charts show each
-      routine’s share of estimated consumption across the retained days.
+      Each chart uses the same scale. Below each chart, the energy share tells you how much electricity that routine accounts for, and the day share tells you how often it occurs.
     </footer>
   </section>
 
@@ -396,12 +387,10 @@
     <span class="step">1b · Routine clock</span>
     <h2 id="clock-heading">Every home, around the clock</h2>
     <dl class="guide">
-      <dt>Question</dt><dd>Do the routines show up in real homes, and does the season change them?</dd>
-      <dt>How to read</dt><dd>Each ring is one home, read like a clock: midnight at the top, clockwise through 24 hours. A darker cell means that hour is busier for that home. Homes sit in bands by the routine they follow most often. The orange arc is 5–8 pm.</dd>
-      <dt>Try</dt><dd>Pick a season. Hover a ring to see the home. Click a ring or a routine to isolate it.</dd>
-      <dt>Data</dt><dd>The same home-days as section 1, averaged per home and hour.</dd>
-      <dt>How we made it</dt><dd>Each home's 24 hourly averages, scaled to its own busiest hour, drawn as a radial heat map.</dd>
-      <dt>Takeaway</dt><dd class="take">In winter the 5–8 pm arc lights up for many more homes.</dd>
+      <dt>What it adds</dt><dd>The routine cards average across days. The clock shows how much the timing varies from home to home and across seasons.</dd>
+      <dt>How to read</dt><dd>Each ring is one home, with midnight at the top and the hours moving clockwise. Darker cells mean higher use relative to that home's busiest hour. The orange arc marks 5–8 pm.</dd>
+      <dt>Try</dt><dd>Switch between winter and summer and compare the share of use in the orange window shown beside the clock. Hover a ring for its average electricity use in that hour or click it to highlight all homes in its routine band.</dd>
+      <dt>Data and method</dt><dd>Ring shading uses the original retained days for the chosen season. Each band groups homes by their most frequent routine across the days kept by the run selected in section 3.</dd>
     </dl>
     <p class="run-banner"></p>
     <div class="clock-grid">
@@ -417,15 +406,14 @@
   <!-- 2. Who drives the peak? (cluster_peak_summary.csv) -->
   <section class="peak-panel" aria-labelledby="peak-heading">
     <span class="step">2 · Peak leverage</span>
-    <h2 id="peak-heading">Who drives the peak?</h2>
+    <h2 id="peak-heading">Which routines contribute to 5–8 pm use?</h2>
     <p class="run-banner"></p>
     <dl class="guide">
-      <dt>Question</dt><dd>Which routine puts more into the 5–8 pm peak than its size suggests?</dd>
-      <dt>How to read</dt><dd>For each routine, the grey bar is its share of all electricity use and the coloured bar is its share of 5–8 pm use. <b>Leverage</b> divides the two: ×1 is a fair share, above ×1 means the routine weighs more on the peak. The small line on the right is the range of leverage over the 72 analyses of section 3, with the median as a circle.</dd>
-      <dt>Try</dt><dd>Click a routine to step through its days in the home view of section 4.</dd>
-      <dt>Data</dt><dd>Hourly energy (Wh) of every kept home-day, so big households count more than small ones here.</dd>
-      <dt>How we made it</dt><dd>Use share = the routine's Wh over all Wh. Peak share = its Wh in hours 17, 18 and 19 over all Wh in those hours.</dd>
-      <dt>Takeaway</dt><dd class="take">Early-evening days are 21% of use but 34% of the peak (×1.61). Steady days supply more peak energy in total, but only because there are so many of them (×0.80).</dd>
+      <dt>What it adds</dt><dd>The routine cards show timing. These bars show how much energy each routine contributes across all retained days and how much it contributes during 5–8 pm.</dd>
+      <dt>How to read</dt><dd>The grey bar is the routine's share of all-day electricity. The coloured bar is its share of 5–8 pm electricity. <b>Leverage</b> divides the coloured share by the grey share. ×1 means the routine uses the same fraction of its own electricity in the window as the sample overall.</dd>
+      <dt>Example</dt><dd class="take">For every 100 kWh used on early-evening days, 31 kWh falls in 5–8 pm. Across all days it is about 19 kWh, so early evening is ×1.61. Late evening is close to average at ×1.01 because much of its activity falls after 8 pm. Steady days have the biggest coloured bar, so they supply the most 5–8 pm energy in total.</dd>
+      <dt>Compare runs</dt><dd>The main multiplier is from the reference analysis. The short line spans the runs with a match for that routine, and the hollow dot marks their median. A black dot and black ticks show the selected alternative.</dd>
+      <dt>Try</dt><dd>Click a routine to inspect its days with usable meter and plug data in the appliance explorer. By default, that explorer prioritizes homes with more days in routines above ×1, which includes late evening.</dd>
     </dl>
     <div id="peak-chart"></div>
   </section>
@@ -435,50 +423,39 @@
     <span class="step">3 · Robustness (multiverse)</span>
     <h2 id="multi-heading">Do the routines hold up under other choices?</h2>
     <dl class="guide">
-      <dt>Question</dt><dd>Sections 1 and 2 come from one set of analysis choices. Would a different, equally reasonable set give a different answer?</dd>
-      <dt>Idea</dt><dd>Instead of picking one analysis, we ran <b>every combination</b> of five choices and kept all the results. This is called a multiverse analysis.</dd>
-      <dt>The choices</dt><dd>
-        Keep a day if every hour has at least 70, 80 or 90% of its readings ·
-        k = 4, 5 or 6 groups ·
-        k-means or k-Shape clustering ·
-        all days or weekdays only ·
-        peak = 5–8 pm or the busiest 5% of hours.
-        3 × 3 × 2 × 2 × 2 = <span id="multi-n">72</span> runs. Sections 1 and 2 are the run marked in red.</dd>
-      <dt>How we made it</dt><dd>Each run gives its groups numbers in a different order, so we match each group to the nearest of the five routines (Hungarian matching on the average day). A group with no close partner stays unmatched. We also score how far each run's grouping agrees with sections 1–2 (ARI: 1 = same, 0 = chance).</dd>
-      <dt>Takeaway</dt><dd class="take">The early-evening routine is above its fair share in 71 of 72 runs. The clustering method is the only choice that moves it much.</dd>
+      <dt>What it adds</dt><dd>Sections 1 and 2 start with one reference analysis. Here you can see which findings hold across other choices and which depend on how the days are grouped.</dd>
+      <dt>What changes</dt><dd>We try every combination of reading coverage (70%, 80% or 90% per hour), group count (4–6), clustering method (k-means or k-Shape), days (all or weekdays), and peak definition (5–8 pm or the busiest 5% of hours). That gives <span id="multi-n">72</span> runs, including the reference.</dd>
+      <dt>How runs compare</dt><dd>We match groups to reference routines by the similarity of their average daily profiles. With six groups, one stays unmatched. With four, one reference routine has no match.</dd>
     </dl>
     <div class="tiles" id="multi-tiles"></div>
 
-    <h3 class="solar-sub">Leverage of one routine in every run</h3>
+    <h3 class="solar-sub">Does the routine stay above ×1?</h3>
     <p class="note" style="margin-top:0">
-      Each dot is one run, sorted by the routine's leverage. Filled dots are k-means runs, hollow dots k-Shape runs. The grey dots below each column show that run's settings.
-      <strong>Pick a routine</strong>, <strong>hover</strong> a dot for its settings, and <strong>click</strong> it to see that run's groups.
-      The red dot is the run in sections 1 and 2.
+      Pick a routine to see its leverage in every run where it has a match. Above ×1, the routine uses a larger fraction of its electricity during peak hours than the run overall. Filled dots are k-means, hollow dots are k-Shape, and red marks the reference. The marks below each dot show its settings.
+      <strong>Click a dot</strong> to inspect the run's groups and weekly coverage below and overlay its results on the routine cards and peak bars.
     </p>
     <div class="solar-controls" id="multi-routine"></div>
     <div id="multi-curve"></div>
     <p class="takeaway">For the early-evening routine, every dot but one is above the ×1 line. The one below it is a k-Shape run (×0.98). All 36 k-means runs stay between ×1.47 and ×1.64.</p>
 
-    <h3 class="solar-sub">Which choice moves it most?</h3>
+    <h3 class="solar-sub">Which setting changes leverage most?</h3>
     <p class="note" style="margin-top:0">
-      Median leverage of the selected routine for each option, over all runs with that option.
-      A long line means that choice changes the result a lot.
+      Each dot summarizes all matching runs with that option, using their median leverage for the selected routine.
+      A longer line means the options on that row have more widely separated medians.
     </p>
     <div id="multi-effect"></div>
     <p class="takeaway">k-means against k-Shape moves the early-evening median from ×1.59 to ×1.13. Every other choice moves it by 0.06 or less.
-      k-Shape lines curves up by shifting them in time, which blurs exactly the timing we care about.</p>
+      K-Shape can align similar curves that peak at different times, so early- and late-evening patterns can end up in the same group.</p>
 
     <h3 class="solar-sub" id="multi-run-title">Groups in the selected run</h3>
-    <p class="note" style="margin-top:0" id="multi-run-note"></p>
+    <p class="note" style="margin-top:0">Use the profile cards to see what changed in the selected run. The solid line shows the group's average day and the dashed line shows its matching reference routine, where available. Look for changes in the hour or height of the rise near 5–8 pm.</p>
+    <p class="note" id="multi-run-note"></p>
     <div id="multi-run"></div>
 
-    <h3 class="solar-sub">Detail: which days does the run keep, and what routine are they?</h3>
+    <h3 class="solar-sub">Which weeks contribute data?</h3>
     <p class="note" style="margin-top:0">
-      Each bar is one week of the study. The coloured part counts the home-days the selected run keeps, split by routine; the grey
-      part counts days that were recorded but dropped (missing hours, low coverage, weekends in a weekdays run, clock-change days).
-      Switch to <strong>Routine mix</strong> to see each week's kept days as 100%: the early-evening share grows in winter.
-      <strong>Hover</strong> a bar for the counts and the reasons days were dropped. This chart shows that a run's result is
-      not driven by a few odd weeks or by days it silently threw away.
+      Use <strong>Home-days</strong> to see how many recorded days the selected run keeps each week. Colours show the routines of kept days and grey shows dropped days. Hover a week for counts and reasons for dropping days.
+      Use <strong>Routine mix (%)</strong> to compare the share of each routine among kept days, even when the weekly totals differ.
     </p>
     <div class="solar-controls" style="margin-top:6px"><div class="group" id="cal-mode"></div></div>
     <div class="map-key" id="cal-key"></div>
@@ -486,11 +463,8 @@
     <p class="note" id="cal-note"></p>
 
     <p class="note">
-      Leverage = share of peak energy ÷ share of all energy. "Busiest 5% of hours": every (day, hour) is ranked by the mean use
-      per home, and the top 5% count as peak. k-Shape compares shapes after shifting them in time, so it can group an early
-      and a late evening together. Matching uses the Hungarian method on the distance between average days; with k = 6 one
-      group stays unmatched, and with k = 4 one routine has no match. Agreement (ARI) compares a run's grouping with the
-      reference on the days both runs keep: 1 is the same grouping, 0 is no better than chance.
+      To find the busiest 5% of hours, we rank each date and hour by average electricity use per home.
+      The agreement score (adjusted Rand index, or ARI) compares how the run and the reference group the days both keep. A score of 1 means identical groupings and 0 means chance-level agreement.
     </p>
   </section>
 
@@ -499,12 +473,9 @@
     <span class="step">4 · Appliances</span>
     <h2 id="app-heading">Inside the evening peak</h2>
     <dl class="guide">
-      <dt>Question</dt><dd>What is actually switched on during an evening-peak day?</dd>
-      <dt>How to read</dt><dd>Top: the home's power, with each metered appliance stacked under the whole-home total ("Everything else" is what the plugs do not cover, such as the cooker and lights). Middle: room temperatures. Bottom: every day of the study as one bar, coloured by that day's routine.</dd>
-      <dt>Try</dt><dd>Pick a home (listed by how often it has evening-peak days). Use Previous and Next to step through days of the routine you clicked in section 2. Scroll to zoom from months to minutes, and drag the bottom chart to pick days.</dd>
-      <dt>Data</dt><dd>The IDEAL "enhanced" homes, which also have plug meters on single appliances and room sensors. Only some homes have them, so this view covers fewer homes than the rest of the page.</dd>
-      <dt>How we made it</dt><dd>Whole-home and plug power averaged per minute, room temperatures per 10 minutes, in UK local time. Each day carries its routine label from section 1. Longer ranges show coarser averages so the page stays fast.</dd>
-      <dt>Takeaway</dt><dd class="take">Sections 1–3 say which days build the peak. This view shows, for one home at a time, which appliances are running in those hours.</dd>
+      <dt>What it adds</dt><dd>The earlier charts compare routines across many homes. Here you can inspect a specific day to see which metered appliances drew power around a household's evening rise.</dd>
+      <dt>Try</dt><dd>Pick a home or click a routine in section 2. Use Previous and Next to step through matching days. Drag over the daily history to choose a date range, or zoom into the power chart to inspect a spike.</dd>
+      <dt>Data and method</dt><dd>This view uses the subset of IDEAL homes with appliance plug meters and room sensors. Power is averaged by minute and temperature by 10 minutes, with coarser averages at wider zoom levels.</dd>
     </dl>
 
     <div class="home-bar">
@@ -530,16 +501,20 @@
     <div class="app-layout">
       <div style="min-width:0">
         <div class="chart-label">Power (kW) · scroll or pinch to zoom, drag to pan · <span class="peak-key"></span>5–8 pm</div>
+        <p class="note">Compare the whole-home line with the appliance layers in the shaded window to see which recorded loads line up with a spike.</p>
         <div id="focus"></div>
         <div class="chart-label">Room temperature <span id="tempkey"></span></div>
+        <p class="note">Each row tracks one room over the same hours as the power chart. Use it to see whether a rise in power coincides with a change in room temperature.</p>
         <div id="temps"></div>
         <div class="chart-label">Whole study: daily kWh, with each day’s routine underneath · drag to select days</div>
+        <p class="note">Use this timeline to find dates to inspect. Bar height shows daily energy. The separate colour strip below the bars marks the routine assigned to each day.</p>
         <div id="context"></div>
         <p class="note" id="app-status" style="margin:6px 0 0"></p>
       </div>
       <aside class="side">
         <div>
-          <h3>Selected days</h3>
+          <h3>Energy in the selected period</h3>
+          <p class="note">The rows sum use over the period on screen. The 5–8 pm row gives the whole home's total in that window.</p>
           <div class="legend" id="legend"></div>
         </div>
         <div>
@@ -547,7 +522,7 @@
           <div class="routine-key" id="routine-key"></div>
         </div>
         <p class="note" style="margin:0">
-          “Everything else” is the whole-home meter minus the plugs: cooker, lights, TV and other unplugged loads.
+          “Everything else” is the difference between the whole-home meter and the measured plugs. It pools loads the plugs cannot identify individually.
           Plugs report on change or about every hour, so each reading is held up to 65 minutes.
           A plug with no reading counts as 0 W.
         </p>
@@ -560,32 +535,17 @@
     <span class="step">5 · Solar what-if</span>
     <h2 id="solar-heading">What would rooftop solar have saved?</h2>
     <dl class="guide">
-      <dt>Question</dt><dd>Is rooftop solar an answer to the evening peak from section 2?</dd>
-      <dt>How to read</dt><dd>Three views, from wide to narrow: a map of the five IDEAL areas, one dot per home with its yearly savings, and (most important) the bars at the end: for each routine, how much of its whole-day use and of its 5–8 pm use solar would cover.</dd>
-      <dt>Try</dt><dd>Switch the home battery on or off. Click an area on the map, then a dot for one home. Pick a season for the routine bars at the bottom.</dd>
-      <dt>Data</dt><dd>Each home's measured hourly use from IDEAL, modelled hourly sunshine for its area from PVGIS (EU Joint Research Centre), scaled month by month to measured UK solar output (Sheffield Solar PV_Live), and each home's own tariff.</dd>
-      <dt>How we made it</dt><dd>Hour by hour we give every home the same 3 kWp roof: solar first powers the home, then fills the battery, and the rest is exported. No IDEAL home had panels, so this is a scenario, not a measurement.</dd>
-      <dt>Takeaway</dt><dd class="take">Without a battery, solar covers none of the early-evening routine's 5–8 pm use in winter. A 5 kWh battery raises that to 16% in winter and 47% over the year.</dd>
+      <dt>What it adds</dt><dd>This simulation tests how much measured demand could be covered by rooftop solar during the day and in the 5–8 pm window.</dd>
+      <dt>Scenario</dt><dd>Every home gets the same 3 kWp, south-facing system. We compare hourly solar estimates with measured use. Excess generation charges the optional 5 kWh battery before being exported. Bill savings use the home's study-era tariff where available, and exports earn about 5p per kWh. System costs are excluded.</dd>
+      <dt>Try</dt><dd>Toggle the battery and compare the routine bars at the bottom. For early-evening days in winter, the model moves from about 0% of 5–8 pm use covered without storage to 16% with it.</dd>
     </dl>
-    <p class="note">
-      Every home gets the same typical rooftop system: <strong>3 kWp of panels facing south</strong>, with modelled
-      sunshine for its area (PVGIS, calibrated by month to Sheffield Solar PV_Live), set hour by hour against the home’s
-      measured use. Solar power the home uses straight away (or later, from the battery) is units it does not buy:
-      that is the <strong>bill saving</strong>. Solar power it cannot use goes to the grid and is paid for: that is the
-      <strong>export payment</strong>. Panel cost is not counted. No IDEAL home had panels, so every number is a scenario.
-    </p>
-    <p class="note" style="margin-top:-6px;font-size:13px">
-      Prices are from the study years, 2016–18: each home’s own tariff (median 13.45p per kWh) and about 5p per kWh for
-      export (the Feed-in Tariff export rate then). Electricity costs nearly twice as much in the UK today, so the same
-      units would be worth more now.
-    </p>
+    <p class="note">Hourly solar estimates come from PVGIS and are calibrated by month to Sheffield Solar PV_Live. No home in the study had panels.</p>
     <div class="solar-controls" id="solar-controls"></div>
 
-    <h3 class="solar-sub">By area</h3>
+    <h3 class="solar-sub">Where would the same panels generate more?</h3>
     <p class="note" style="margin-top:0">
-      IDEAL records only each home’s area, not its address, so each area uses the solar model at its town.
-      Sunshine changes little inside an area, so every home in an area gets the same solar per kWp.
-      <strong>Select an area</strong> to list its homes below.
+      The map compares estimated generation per unit of panel capacity across the five study areas. Circle colour shows generation per kWp and size shows how many homes were studied there.
+      <strong>Select an area</strong> to see its modelled generation and financial estimates and highlight its homes below.
     </p>
     <div class="solar-area">
       <div>
@@ -595,10 +555,10 @@
       <div id="area-detail"></div>
     </div>
 
-    <h3 class="solar-sub">One home</h3>
+    <h3 class="solar-sub">How much does coverage vary between homes?</h3>
     <p class="note" style="margin-top:0">
-      Each dot is one IDEAL home, placed by how much of its electricity use solar would have covered.
-      <strong>Click a dot</strong> to see that home’s savings. Selecting an area on the map fades the other areas.
+      Each dot is one home. Farther right means solar covers more of that home's electricity use. Compare homes in the same area to see how coverage varies under the same generation assumptions.
+      <strong>Click a dot</strong> to see the home's bill savings, export payments and monthly profile.
     </p>
     <div class="chart-label">
       <span class="dot-key" style="background:#3a6ea5;margin-left:0"></span>house or bungalow
@@ -612,6 +572,8 @@
       <span class="note" id="solar-home-facts"></span>
     </div>
     <div class="tiles" id="solar-tiles"></div>
+    <h3 class="solar-sub">When does this home use its solar?</h3>
+    <p class="note" style="margin-top:0">Compare the two bars to see how much generated energy serves the home each month. Compare the green bar with the dark line to see how much of the home's demand solar covers, including energy from the battery when enabled.</p>
     <div class="chart-label">
       A typical month for this home ·
       <span class="sw" style="background:#f2c94c;display:inline-block"></span>solar generated
@@ -621,11 +583,10 @@
     <div id="solar-months"></div>
     <p class="note" id="solar-home-note"></p>
 
-    <h3 class="solar-sub">Does solar reach the evening peak?</h3>
+    <h3 class="solar-sub">How much 5–8 pm demand could solar cover?</h3>
     <p class="note" style="margin-top:0">
-      This links solar back to the daily routines in section 1. For all home-days of each routine, the light bar is the share
-      of the whole day’s use that solar covers, and the dark bar is the share of the 5–8 pm use.
-      <strong>Pick a season</strong>: in winter the sun sets before 5 pm, so without a battery solar covers none of the evening peak.
+      This chart returns to the routines in section 1. The light bar gives the share of all-day use covered. The dark bar gives the share of 5–8 pm use covered. Compare both bars for the same routine to see whether solar covers demand when it matters for the evening peak.
+      <strong>Choose a season</strong> and toggle the battery to see how much daytime generation the model can shift into that window.
     </p>
     <div class="solar-controls" id="solar-season"></div>
     <div id="solar-bars"></div>
@@ -646,7 +607,7 @@
     <span class="step">Notes · Proposal vs. final</span>
     <h2 id="changes-heading">What changed from our proposal, and why</h2>
     <p class="note">Everything else in the proposal was built as planned: routine cards, peak leverage, the 72-run multiverse with matching,
-      the specification curve, the radial clock, the appliance view, and links between them (click a run in section 3 and sections 1–2 show it).</p>
+      the specification curve, the radial clock, the appliance view, and links between them. Selecting a run in section 3 overlays its results on the reference charts.</p>
     <table class="changes">
       <thead><tr><th>Proposal</th><th>Final</th><th>Why</th></tr></thead>
       <tbody>
@@ -723,7 +684,7 @@
       d3.select("#status").text(
         `${d3.format(",")(data.length)} home-days · ` +
         `${Object.keys(routines).length} routines · k-means · ` +
-        `${state.evening.size} evening peakers`
+        `${state.evening.size} routines above ×1`
       );
 
       startSolar().catch(error => {
@@ -773,7 +734,7 @@
         const title = card.append("h2").text(routine.name);
         if (state.evening.has(cluster.id)) {
           title.append("span").attr("class", "badge")
-            .text(`evening peaker · ×${d3.format(".2f")(state.leverage.get(cluster.id))}`);
+            .text(`peak leverage ×${d3.format(".2f")(state.leverage.get(cluster.id))}`);
         }
         card.append("p").attr("class", "note description").text(routine.description);
 
@@ -838,7 +799,7 @@
         row.append("text").attr("x", 44).attr("y", 51).attr("font-size", 17).attr("font-weight", 600).text(routine.name);
         if (routine.leverage > 1) {
           row.append("text").attr("x", 44).attr("y", 72).attr("font-size", 13).attr("fill", routine.color)
-            .attr("font-weight", 600).text("evening peaker");
+            .attr("font-weight", 600).text("above ×1");
         }
 
         [
@@ -1230,7 +1191,7 @@
       const evening = meta.days.filter(d => state.evening.has(d.routine)).length;
       document.getElementById("facts").textContent =
         `${meta.hometype.replaceAll("_", " ")}, ${meta.residents} resident${meta.residents === 1 ? "" : "s"}, ${meta.location} · ` +
-        `${evening} of ${labelled} labelled days with plug data are evening-peaker days · ` +
+        `${evening} of ${labelled} labelled days are in routines above ×1 · ` +
         `plugs: ${app.series.filter(d => d.key !== "other").map(d => d.label.toLowerCase()).join(", ")}`;
       d3.select("#routine-key").html("").selectAll("div").data(Object.entries(routines)).join("div")
         .html(([id, r]) => `<span class="sw" style="background:${r.color}"></span>${r.name}`);
@@ -1250,7 +1211,7 @@
       const pick = document.getElementById("home");
       d3.select(pick).selectAll("option").data(homes).join("option")
         .attr("value", d => d.home)
-        .text(d => `Home ${d.home} · ${d3.format(".0%")(d.share)} evening-peaker days · ${d.hometype.replaceAll("_", " ")}, ${d.residents} res.`);
+        .text(d => `Home ${d.home} · ${d3.format(".0%")(d.share)} of days in routines above ×1 · ${d.hometype.replaceAll("_", " ")}, ${d.residents} res.`);
       const first = (homes.find(h => h.labelled >= 150) || homes[0]).home;
       pick.value = first;
       pick.addEventListener("change", () => loadHome(+pick.value));
@@ -1646,11 +1607,11 @@
       const kmeans = early.filter(d => d.algorithm === "kmeans");
       const tiles = [
         { v: `${early.filter(d => d.leverage > 1).length} of ${early.length}`,
-          l: "runs where the early-evening routine takes more than its fair share of the peak" },
+          l: "runs with early-evening leverage above ×1" },
         { v: `×${lev(d3.min(kmeans, d => d.leverage))}–${lev(d3.max(kmeans, d => d.leverage))}`,
           l: `its leverage over all ${kmeans.length} k-means runs, whatever the other four choices` },
         { v: "k-means vs k-Shape",
-          l: "the only choice that moves the result much (see “Which choice moves it most?”)" }
+          l: "the choice with the largest difference in median early-evening leverage" }
       ];
       d3.select("#multi-tiles").selectAll(".tile").data(tiles).join(enter => {
         const t = enter.append("div").attr("class", "tile");
@@ -1747,7 +1708,7 @@
       svg.append("line").attr("x1", left).attr("x2", width - right).attr("y1", y(1)).attr("y2", y(1))
         .attr("stroke", "#9aa5ae").attr("stroke-dasharray", "4 4");
       svg.append("text").attr("x", width - right).attr("y", y(1) + 16).attr("text-anchor", "end").attr("font-size", 12)
-        .attr("fill", "#667085").text("fair share (×1): above the line, the routine takes more than its share of the peak");
+        .attr("fill", "#667085").text("×1: the routine’s share of peak energy equals its share of total energy");
 
       run.raise();
       run.append("circle").attr("cx", cx).attr("cy", d => y(d.row.leverage))
@@ -1795,9 +1756,8 @@
       const ref = new Map(multi.byRun.get(multi.reference.run_id).map(d => [d.routine, d]));
       d3.select("#multi-run-title").text(run.is_reference ? "Groups in the reference run" : "Groups in the selected run");
       d3.select("#multi-run-note").html(`<strong>${runText(run)}</strong> · ${d3.format(",")(run.home_days)} home-days · ` +
-        `agreement with reference ${d3.format(".2f")(run.ari)}. Solid line: the group's average day (share of daily use per hour). ` +
-        `Dashed line: the routine it was matched to, in the reference run.` +
-        (run.peak === "top5" ? " The peak here is the busiest 5% of hours, not only 5–8 pm." : ""));
+        `agreement with reference ${d3.format(".2f")(run.ari)}.` +
+        (run.peak === "top5" ? " Leverage uses the busiest 5% of hours. The shaded band still marks 5–8 pm." : ""));
       const cols = 3, panelW = 320, panelH = 170, gapX = 20, gapY = 16;
       const width = cols * panelW + (cols - 1) * gapX, height = Math.ceil(rows.length / cols) * (panelH + gapY);
       const ymax = d3.max(rows.concat([...ref.values()]), d => d3.max(HOUR_COLS, h => d[h]));
@@ -2138,7 +2098,7 @@
       const pctf = d3.format(".0%");
       d3.selectAll(".run-banner").html(isRef
         ? ""
-        : `Compared with run <b>${runText(run)}</b>: dashed lines and black ticks.` +
+        : `Selected analysis <b>${runText(run)}</b>.` +
           `<button type="button" class="run-reset">Back to reference</button>`);
       d3.selectAll(".run-reset").on("click", () => { multi.run = multi.reference.run_id; drawMultiverse(); });
 
