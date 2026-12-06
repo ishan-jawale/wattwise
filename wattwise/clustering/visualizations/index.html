@@ -306,7 +306,10 @@
     #solar-bars .row { cursor: default; }
 
     .intro { margin-top: 22px; display: grid; gap: 14px; }
-    .answer { font-size: 18px; line-height: 1.45; background: #fff7e6; border-left: 5px solid #c78308; border-radius: 8px; padding: 12px 16px; margin: 0; }
+    .intro h2 { margin: 0; font-size: 22px; }
+    .intro p { margin: 0; }
+    .answer { font-size: 16px; line-height: 1.45; background: #fff7e6; border-left: 5px solid #c78308; border-radius: 8px; padding: 12px 16px; }
+    .answer p + p { margin-top: 8px; }
     .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: pipe; }
     .pipeline a { display: block; text-decoration: none; color: #263238; background: #eef3f6; border-radius: 10px; padding: 10px 12px 12px; position: relative; font-size: 13px; line-height: 1.35; }
     .pipeline a:hover { background: #e2eaf0; }
@@ -340,27 +343,37 @@
 
 <body>
   <h1>wattwise</h1>
-  <p class="note">Which household routines build the evening electricity peak? IDEAL homes in and around Edinburgh, 2016–2018.</p>
-  <div id="status" class="note">Loading profiles...</div>
+  <p class="note">For electricity network planners and energy researchers studying how household routines contribute to the evening surge.</p>
 
   <div class="intro">
-    <p class="note" style="margin:0;font-size:16px;color:#263238">
-      WattWise groups days by when households use electricity, compares their contributions to the
-      <b>5–8 pm window</b>, and tests which findings hold up when the analysis changes.
+    <section class="answer" aria-labelledby="findings-heading">
+      <h2 id="findings-heading">What we found about 5–8 pm demand</h2>
+      <p><b>Early-evening routines concentrate electricity use in the surge.</b> In our reference analysis, they account for 21% of all-day electricity and 34% of electricity used from 5 to 8 pm. This higher concentration holds in 71 of 72 analyses.</p>
+      <p><b>Steady daytime routines also contribute substantially.</b> They account for 35% of 5–8 pm electricity in the reference analysis and rank first in 30 of the 72 analyses.</p>
+      <p><b>Storage makes a difference in winter.</b> For early-evening routines, the solar model covers almost none of the 5–8 pm demand with panels alone and about 16% with a 5 kWh battery.</p>
+    </section>
+    <h2>From meter readings to home-days</h2>
+    <p class="note">
+      The IDEAL study followed <b>255 homes</b> in and around Edinburgh from 2016 to 2018.
+      We used second-by-second whole-home electricity readings from <b>254 homes</b>.
+      A <b>home-day</b> is one home on one date. Two homes on the same date count as two home-days,
+      and each home can contribute many days.
     </p>
-    <p class="answer">
-      <b>Early-evening days</b> account for 21% of all electricity use and 34% of 5–8 pm use.
-      Steady days supply the most electricity in that window, at 35%. The appliance explorer lets you inspect
-      individual days, and the solar simulation tests how much evening demand panels and a battery could cover.
+    <p class="note">
+      We turn the readings into hourly electricity use in UK local time. For the reference analysis, we keep days with all 24 hours present
+      and at least 80% of expected readings in every hour. We also exclude clock-change days and a day with a known recording fault.
+      That leaves <b>33,905 usable home-days from 252 homes</b>.
     </p>
-    <nav class="pipeline" aria-label="How WattWise was built">
-      <a href="#sec-data"><b>Measure</b>1-second whole-home power from 255 IDEAL homes (2016–18)</a>
-      <a href="#sec-data"><b>Turn into days</b>33,905 complete home-days, each a 24-hour shape</a>
-      <a href="#sec-data"><b>Group</b>k-means finds 5 daily routines</a>
-      <a href="#peak-heading"><b>Compare</b>total use and 5–8 pm use by routine</a>
-      <a href="#multi-heading"><b>Stress-test</b>repeat everything 72 ways</a>
+    <p class="note">Some homes also have appliance plug readings and room temperatures for the appliance explorer. The solar section pairs measured electricity use with modelled rooftop generation.</p>
+    <nav class="pipeline" aria-label="How the analysis works">
+      <a href="#sec-data"><b>Build profiles</b>Express each hour as a share of that day's electricity</a>
+      <a href="#sec-data"><b>Group home-days</b>Use k-means to find five routines with similar timing</a>
+      <a href="#peak-heading"><b>Measure the surge</b>Compare each routine's share of all-day and 5–8 pm electricity</a>
+      <a href="#multi-heading"><b>Check what holds</b>Compare 72 sets of analysis choices</a>
+      <a href="#solar-heading"><b>Model solar</b>Estimate how much evening use panels and storage could cover</a>
     </nav>
   </div>
+  <div id="status" class="note" style="margin-top:14px">Loading profiles...</div>
 
   <!-- 1. Daily routines found (from viz1.html) -->
   <section style="margin-top:28px" id="sec-data">
@@ -370,7 +383,7 @@
     <dl class="guide">
       <dt>What it shows</dt><dd>Five patterns in when households use electricity. The same home can have a morning routine one day and an evening routine the next.</dd>
       <dt>How to read</dt><dd>The line shows the average share of a day's electricity used in each hour. The coloured band shows the middle 50% of days at each hour. Compare where the curves rise relative to the shaded 5–8 pm window. A dashed line appears for a matching group from a run you select in section 3.</dd>
-      <dt>Data and method</dt><dd>We convert second-by-second readings to hourly energy and keep days with at least 80% coverage in every hour. K-means groups the 33,905 retained days from 252 homes by hourly share, giving days with similar timing a similar profile even if their total use differs.</dd>
+      <dt>Data and method</dt><dd>Each retained home-day is represented by 24 hourly shares that add up to 100%. K-means groups days with similar timing even if their total electricity use differs.</dd>
     </dl>
     <p class="note">
       <span class="peak-key"></span>
