@@ -433,7 +433,8 @@
   <!-- 3. Robustness: the multiverse of analysis choices (multiverse/output) -->
   <section class="peak-panel" aria-labelledby="multi-heading">
     <span class="step">3 · Robustness (multiverse)</span>
-    <h2 id="multi-heading">Do the routines hold up under other choices?</h2>
+    <h2 id="multi-heading">Does the early-evening finding hold up?</h2>
+    <p class="takeaway">Early-evening home-days had a higher share of peak electricity than of all-day electricity in 71 of 72 runs. The choice of clustering method changed the size of that difference the most.</p>
     <dl class="guide">
       <dt>What it adds</dt><dd>Sections 1 and 2 start with one reference analysis. Here you can see which findings hold across other choices and which depend on how the days are grouped.</dd>
       <dt>What changes</dt><dd>We try every combination of reading coverage (70%, 80% or 90% per hour), group count (4–6), clustering method (k-means or k-Shape), days (all or weekdays), and peak definition (5–8 pm or the busiest 5% of hours). That gives <span id="multi-n">72</span> runs, including the reference.</dd>
@@ -441,19 +442,19 @@
     </dl>
     <div class="tiles" id="multi-tiles"></div>
 
-    <h3 class="solar-sub">Does the routine stay above ×1?</h3>
+    <h3 class="solar-sub">Count the runs above ×1</h3>
     <p class="note" style="margin-top:0">
-      Pick a routine to see its leverage in every run where it has a match. Above ×1, the routine uses a larger fraction of its electricity during peak hours than the run overall. Filled dots are k-means, hollow dots are k-Shape, and red marks the reference. The marks below each dot show its settings.
-      <strong>Click a dot</strong> to inspect the run's groups and weekly coverage below and overlay its results on the routine cards and peak bars.
+      Each dot is one analysis, sorted from lowest to highest peak leverage. Start at the dashed ×1 line, where the routine's share of peak electricity equals its share of all-day electricity. A dot above that line means the routine is more concentrated in the peak than the sample as a whole.
+      <strong>Hover a dot</strong> for its settings or <strong>click it</strong> to inspect that run.
     </p>
     <div class="solar-controls" id="multi-routine"></div>
+    <p class="note" id="multi-count" aria-live="polite"></p>
+    <label class="note"><input type="checkbox" id="multi-settings"> Show the settings grid below the dots</label>
     <div id="multi-curve"></div>
-    <p class="takeaway">For the early-evening routine, every dot but one is above the ×1 line. The one below it is a k-Shape run (×0.98). All 36 k-means runs stay between ×1.47 and ×1.64.</p>
 
     <h3 class="solar-sub">Which setting changes leverage most?</h3>
     <p class="note" style="margin-top:0">
-      Each dot summarizes all matching runs with that option, using their median leverage for the selected routine.
-      A longer line means the options on that row have more widely separated medians.
+      Each dot is the middle result (median) across matching runs that use an option. Look for the longest line to see which setting has the biggest difference between its options.
     </p>
     <div id="multi-effect"></div>
     <p class="takeaway">k-means against k-Shape moves the early-evening median from ×1.59 to ×1.13. Every other choice moves it by 0.06 or less.
@@ -1600,6 +1601,7 @@
       div.append("span").attr("class", "note").style("font-weight", 600).style("color", "#263238").text("Routine");
       div.selectAll("button").data(Object.keys(MULTI_IDS)).join("button").attr("type", "button").text(multiName)
         .on("click", (event, v) => { multi.routine = v; drawMultiverse(); });
+      d3.select("#multi-settings").on("change", drawMultiCurve);
       drawMultiTiles();
       drawMultiverse();
     }
@@ -1657,10 +1659,14 @@
       const data = multi.routines.filter(d => d.routine === multi.routine)
         .map(d => ({ row: d, run: runOf.get(d.run_id) })).sort((a, b) => a.row.leverage - b.row.leverage);
       const missing = multi.runs.length - data.length;
+      const above = data.filter(d => d.row.leverage > 1).length;
+      const showSettings = d3.select("#multi-settings").property("checked");
+      d3.select("#multi-count").text(`${above} of ${data.length} matching runs above ×1. ${data.length - above} at or below ×1.` +
+        (missing ? ` ${missing} runs have no matching group.` : ""));
       const width = 1000, left = 170, right = 20, curveH = 250, rowH = 17, gap = 10;
       const stripTop = curveH + 34;
       const rows = MULTI_CHOICES.flatMap((c, i) => c.options.map(o => ({ c, o, group: i })));
-      const height = stripTop + rows.length * rowH + (MULTI_CHOICES.length - 1) * gap + 8;
+      const height = showSettings ? stripTop + rows.length * rowH + (MULTI_CHOICES.length - 1) * gap + 8 : curveH + 24;
       const x = d3.scaleBand().domain(data.map(d => d.run.run_id)).range([left, width - right]).padding(0.15);
       const cx = d => x(d.run.run_id) + x.bandwidth() / 2;
       const ext = d3.extent(data, d => d.row.leverage);
@@ -1668,7 +1674,8 @@
       const rowY = (r, i) => stripTop + i * rowH + r.group * gap;
       const color = multiColor(multi.routine);
 
-      const svg = d3.select("#multi-curve").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${height}`);
+      const svg = d3.select("#multi-curve").selectAll("svg").data([0]).join("svg")
+        .style("overflow", "hidden").attr("viewBox", `0 0 ${width} ${height}`);
       svg.selectAll("*").remove();
 
       svg.append("text").attr("x", 12).attr("y", 14).attr("font-size", 12).attr("font-weight", 600).attr("fill", "#263238").text("Leverage");
@@ -1679,11 +1686,6 @@
       key.append("text").attr("x", 110).attr("y", 0).text("k-Shape run");
       key.append("circle").attr("cx", 202).attr("cy", -4).attr("r", 5.5).attr("fill", "#d0362b");
       key.append("text").attr("x", 212).attr("y", 0).text("reference run");
-      if (missing) {
-        svg.append("text").attr("x", width - right).attr("y", 14).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#667085")
-          .text(`${missing} of ${multi.runs.length} runs have no group matched to this routine`);
-      }
-
       MULTI_CHOICES.forEach((c, gi) => {
         const first = rows.findIndex(r => r.group === gi);
         const top = rowY(rows[first], first) - 3, h = c.options.length * rowH + 6;
