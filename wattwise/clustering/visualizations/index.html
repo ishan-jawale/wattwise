@@ -7,17 +7,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!--
-    wattwise: one page, three linked views, in the style of viz1.html.
-      1. Daily routines found      (homeday_profiles_clustered.csv, k = 5)
-      2. Who drives the peak?      (cluster_peak_summary.csv)
-      3. Inside the evening peak   (appliance data from ../../../viz2/data/, built by viz2/prep_home.py)
-      4. What would rooftop solar have saved? (../../../solar/output/, built by solar/simulate.py and solar/summarize.py)
     Serve from the project folder:  python3 -m http.server 8767
     then open http://localhost:8767/wattwise/clustering/visualizations/index.html
   -->
@@ -261,30 +253,6 @@
     #area-detail dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; margin: 14px 0 0; }
     #area-detail dt { color: #667085; }
     #area-detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .clock-panel { margin: 32px 0; padding: 28px; background: white; border: 1px solid #e2e7ed; border-radius: 16px; }
-    .clock-panel h2 { margin: 0 0 8px; font-size: 26px; }
-    .clock-lede { color: #667085; font-size: 14px; line-height: 1.6; max-width: 78ch; margin: 0; }
-    .clock-lede b { color: #263238; font-weight: 600; }
-    .clock-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 12px; }
-    @media (max-width: 860px) { .clock-grid { grid-template-columns: minmax(0, 1fr); } }
-    .clockbox { position: relative; width: 100%; max-width: 640px; aspect-ratio: 1 / 1; margin: 0 auto; }
-    .clockbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
-    .clock-side { display: grid; gap: 16px; align-content: start; }
-    .clock-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .clock-chips button { font: 500 12.5px system-ui, sans-serif; color: #263238; background: white; border: 1px solid #d5dde4;
-      border-radius: 999px; padding: 4px 11px 4px 9px; display: inline-flex; gap: 7px; align-items: center; }
-    .clock-chips button:hover { border-color: #98a2b3; }
-    .clock-chips button[aria-pressed="true"] { border-color: #263238; background: #eef3f6; }
-    .clock-chips button.dim { opacity: .4; }
-    .clock-chips i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-    .clock-chips .n { color: #667085; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
-    .clock-card { background: #f7f9fb; border: 1px solid #e2e7ed; border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
-    .clock-card .eyebrow { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #667085;
-      display: flex; justify-content: space-between; gap: 8px; }
-    .clock-card .big { font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: 40px; line-height: 1; }
-    .clock-card .row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #667085; }
-    .clock-card .row b { color: #263238; font-family: "IBM Plex Mono", monospace; font-weight: 500; }
-
     .run-banner { font-size: 14px; color: #263238; background: #eef3f6; border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; }
     .run-banner:empty { display: none; }
     .run-banner button { margin-left: 8px; font-size: 13px; padding: 2px 10px; }
@@ -294,8 +262,6 @@
     #multi-effect svg { min-width: 620px; }
     #multi-run svg { min-width: 760px; }
     #multi-curve .run { cursor: pointer; }
-    #cal-chart { overflow-x: auto; }
-    #cal-chart svg { min-width: 760px; display: block; }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 14px 0 4px; }
     .tile { border: 1px solid #e2e7ed; border-radius: 12px; padding: 12px 14px; }
     .tile .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -309,27 +275,7 @@
     .intro h2 { margin: 0; font-size: 22px; }
     .intro p { margin: 0; }
     .answer { font-size: 16px; line-height: 1.45; background: #fff7e6; border-left: 5px solid #c78308; border-radius: 8px; padding: 12px 16px; }
-    .answer p + p { margin-top: 8px; }
-    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: pipe; }
-    .pipeline a { display: block; text-decoration: none; color: #263238; background: #eef3f6; border-radius: 10px; padding: 10px 12px 12px; position: relative; font-size: 13px; line-height: 1.35; }
-    .pipeline a:hover { background: #e2eaf0; }
-    .pipeline a b { display: block; font-size: 15px; margin-bottom: 3px; }
-    .pipeline a::before { counter-increment: pipe; content: counter(pipe); position: absolute; right: 10px; top: 8px; font-weight: 800; color: #9aa5ae; }
-    .pipeline a:not(:last-child)::after { content: "→"; position: absolute; right: -12px; top: 50%; transform: translateY(-50%); color: #9aa5ae; font-weight: 700; z-index: 1; }
-    .guide { display: grid; grid-template-columns: 128px 1fr; gap: 4px 14px; font-size: 14px; line-height: 1.45; background: #f7f9fb; border: 1px solid #e2e7ed; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
-    .guide dt { font-weight: 700; color: #475467; }
-    .guide dd { margin: 0; color: #263238; }
-    .guide dd.take { font-weight: 600; }
-    .takeaway { font-size: 15px; font-weight: 600; color: #263238; margin: 8px 0 0; }
-    .takeaway::before { content: "Takeaway · "; color: #c78308; }
-    .changes { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4; margin-top: 10px; }
-    .changes th, .changes td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #e2e7ed; }
-    .changes th { color: #475467; font-size: 13px; }
-
     @media (max-width: 860px) {
-      .pipeline { grid-template-columns: 1fr 1fr; }
-      .pipeline a::after { display: none; }
-      .guide { grid-template-columns: 1fr; }
       .app-layout { grid-template-columns: 1fr; }
       .solar-area { grid-template-columns: 1fr; }
     }
@@ -348,29 +294,9 @@
   <div class="intro">
     <section class="answer" aria-labelledby="planning-heading">
       <h2 id="planning-heading">What can we do with this data?</h2>
-      <p><b>Look for the hours when household demand overlaps.</b> Use the WattWise charts to see when early-evening use rises on top of steadier demand. Then look for the same pattern in hourly readings from the area you serve.</p>
-      <p><b>Plan capacity using local demand.</b> Check when total demand reaches its highest point, how much power customers draw at that time, and how that changes on unusually busy days. Use the solar section to explore how panels and batteries could change the demand the grid needs to cover.</p>
+      <p>See which household routines contribute to the evening surge, then compare those patterns with demand on your own network.</p>
     </section>
-    <h2>From meter readings to home-days</h2>
-    <p class="note">
-      The IDEAL study followed <b>255 homes</b> in and around Edinburgh from 2016 to 2018.
-      We used second-by-second whole-home electricity readings from <b>254 homes</b>.
-      A <b>home-day</b> is one home on one date. Two homes on the same date count as two home-days,
-      and each home can contribute many days.
-    </p>
-    <p class="note">
-      We turn the readings into hourly electricity use in UK local time. For the reference analysis, we keep days with all 24 hours present
-      and at least 80% of expected readings in every hour. We also exclude clock-change days and a day with a known recording fault.
-      That leaves <b>33,905 usable home-days from 252 homes</b>.
-    </p>
-    <p class="note">Some homes also have appliance plug readings and room temperatures for the appliance explorer. The solar section pairs measured electricity use with modelled rooftop generation.</p>
-    <nav class="pipeline" aria-label="How the analysis works">
-      <a href="#sec-data"><b>Build profiles</b>Express each hour as a share of that day's electricity</a>
-      <a href="#sec-data"><b>Group home-days</b>Use k-means to find five routines with similar timing</a>
-      <a href="#peak-heading"><b>Measure the surge</b>Compare each routine's share of all-day and 5–8 pm electricity</a>
-      <a href="#multi-heading"><b>Check what holds</b>Compare 72 sets of analysis choices</a>
-      <a href="#solar-heading"><b>Model solar</b>Estimate how much evening use panels and storage could cover</a>
-    </nav>
+    <p class="note">IDEAL followed <b>255 homes</b> around Edinburgh from 2016 to 2018. We converted second-by-second meter readings from 254 homes to hourly energy. Filtering for complete days with at least 80% of expected readings in every hour left <b>33,905 home-days from 252 homes</b>. A home-day is one home on one date.</p>
   </div>
   <div id="status" class="note" style="margin-top:14px">Loading profiles...</div>
 
@@ -379,54 +305,21 @@
     <span class="step">1 · Daily routines</span>
     <h2 style="margin:0;font-size:26px">Daily routines found</h2>
     <p class="run-banner"></p>
-    <dl class="guide">
-      <dt>What it shows</dt><dd>Five patterns in when households use electricity. The same home can have a morning routine one day and an evening routine the next.</dd>
-      <dt>How to read</dt><dd>The line shows the average share of a day's electricity used in each hour. The coloured band shows the middle 50% of days at each hour. Compare where the curves rise relative to the shaded 5–8 pm window. A dashed line appears for a matching group from a run you select in section 3.</dd>
-      <dt>Data and method</dt><dd>Each retained home-day is represented by 24 hourly shares that add up to 100%. K-means groups days with similar timing even if their total electricity use differs.</dd>
-    </dl>
+    <p class="note">K-means groups home-days into five routines according to when they use electricity. Each line shows the routine's average hourly share of daily use, and the band shows the middle 50% of days.</p>
     <p class="note">
       <span class="peak-key"></span>
       Shaded region: 5–8 pm · UK local time
     </p>
     <div id="cards"></div>
-    <footer class="note">
-      Each chart uses the same scale. Below each chart, the energy share tells you how much electricity that routine accounts for, and the day share tells you how often it occurs.
-    </footer>
-  </section>
-
-  <!-- 1b. Routine clock: every home as a ring, 24 hours around -->
-  <section class="clock-panel" aria-labelledby="clock-heading">
-    <span class="step">1b · Routine clock</span>
-    <h2 id="clock-heading">Every home, around the clock</h2>
-    <dl class="guide">
-      <dt>What it adds</dt><dd>The routine cards average across days. The clock shows how much the timing varies from home to home and across seasons.</dd>
-      <dt>How to read</dt><dd>Each ring is one home, with midnight at the top and the hours moving clockwise. Darker cells mean higher use relative to that home's busiest hour. The orange arc marks 5–8 pm.</dd>
-      <dt>Try</dt><dd>Switch between winter and summer and compare the share of use in the orange window shown beside the clock. Hover a ring for its average electricity use in that hour or click it to highlight all homes in its routine band.</dd>
-      <dt>Data and method</dt><dd>Ring shading uses the original retained days for the chosen season. Each band groups homes by their most frequent routine across the days kept by the run selected in section 3.</dd>
-    </dl>
-    <p class="run-banner"></p>
-    <div class="clock-grid">
-      <div class="clockbox"><canvas id="clock-canvas" aria-label="Routine clock: one ring per home, 24 hours around"></canvas></div>
-      <div class="clock-side">
-        <div class="clock-chips" id="clock-season" role="group" aria-label="Season"></div>
-        <div class="clock-chips" id="clock-legend" role="group" aria-label="Isolate a routine"></div>
-        <div class="clock-card" id="clock-card"></div>
-      </div>
-    </div>
   </section>
 
   <!-- 2. Who drives the peak? (cluster_peak_summary.csv) -->
   <section class="peak-panel" aria-labelledby="peak-heading">
-    <span class="step">2 · Peak leverage</span>
+    <span class="step">2 · Peak contribution</span>
     <h2 id="peak-heading">Which routines contribute to 5–8 pm use?</h2>
     <p class="run-banner"></p>
-    <dl class="guide">
-      <dt>What it adds</dt><dd>The routine cards show timing. These bars show how much energy each routine contributes across all retained days and how much it contributes during 5–8 pm.</dd>
-      <dt>How to read</dt><dd>The grey bar is the routine's share of all-day electricity. The coloured bar is its share of 5–8 pm electricity. <b>Leverage</b> divides the coloured share by the grey share. ×1 means the routine uses the same fraction of its own electricity in the window as the sample overall.</dd>
-      <dt>Example</dt><dd class="take">For every 100 kWh used on early-evening days, 31 kWh falls in 5–8 pm. Across all days it is about 19 kWh, so early evening is ×1.61. Late evening is close to average at ×1.01 because much of its activity falls after 8 pm. Steady days have the biggest coloured bar, so they supply the most 5–8 pm energy in total.</dd>
-      <dt>Compare runs</dt><dd>The main multiplier is from the reference analysis. The short line spans the runs with a match for that routine, and the hollow dot marks their median. A black dot and black ticks show the selected alternative.</dd>
-      <dt>Try</dt><dd>Click a routine to inspect its days with usable meter and plug data in the appliance explorer. By default, that explorer prioritizes homes with more days in routines above ×1, which includes late evening.</dd>
-    </dl>
+    <p class="note">The grey bar shows each routine's share of all-day electricity. The coloured bar shows its share of 5–8 pm electricity. <b>Peak concentration</b> divides the coloured share by the grey share. Click a row to explore that routine in the appliance view.</p>
+    <p class="note">In the reference analysis, early-evening days account for 21% of all-day electricity and 34% of 5–8 pm electricity (×1.61). Steady days contribute the largest share of 5–8 pm electricity (35%).</p>
     <div id="peak-chart"></div>
   </section>
 
@@ -434,62 +327,30 @@
   <section class="peak-panel" aria-labelledby="multi-heading">
     <span class="step">3 · Robustness (multiverse)</span>
     <h2 id="multi-heading">Does the early-evening finding hold up?</h2>
-    <p class="takeaway">Early-evening home-days had a higher share of peak electricity than of all-day electricity in 71 of 72 runs. The choice of clustering method changed the size of that difference the most.</p>
-    <dl class="guide">
-      <dt>What it adds</dt><dd>Sections 1 and 2 start with one reference analysis. Here you can see which findings hold across other choices and which depend on how the days are grouped.</dd>
-      <dt>What changes</dt><dd>We try every combination of reading coverage (70%, 80% or 90% per hour), group count (4–6), clustering method (k-means or k-Shape), days (all or weekdays), and peak definition (5–8 pm or the busiest 5% of hours). That gives <span id="multi-n">72</span> runs, including the reference.</dd>
-      <dt>How runs compare</dt><dd>We match groups to reference routines by the similarity of their average daily profiles. With six groups, one stays unmatched. With four, one reference routine has no match.</dd>
-    </dl>
-    <div class="tiles" id="multi-tiles"></div>
+    <p class="note">We ran <span id="multi-n">72</span> combinations of coverage threshold, group count, clustering method, day selection and peak definition. Early evening's peak concentration exceeds ×1 in 71 runs.</p>
 
     <h3 class="solar-sub">Count the runs above ×1</h3>
-    <p class="note" style="margin-top:0">
-      Each dot is one analysis, sorted from lowest to highest peak leverage. Start at the dashed ×1 line, where the routine's share of peak electricity equals its share of all-day electricity. A dot above that line means the routine is more concentrated in the peak than the sample as a whole.
-      <strong>Hover a dot</strong> for its settings or <strong>click it</strong> to inspect that run.
-    </p>
+    <p class="note" style="margin-top:0">Each dot is one run with a group matched to the selected routine. Above ×1, the routine accounts for a greater share of peak electricity than of all-day electricity. Click any dot to inspect its run.</p>
     <div class="solar-controls" id="multi-routine"></div>
     <p class="note" id="multi-count" aria-live="polite"></p>
     <label class="note"><input type="checkbox" id="multi-settings"> Show the settings grid below the dots</label>
     <div id="multi-curve"></div>
 
-    <h3 class="solar-sub">Which setting changes leverage most?</h3>
-    <p class="note" style="margin-top:0">
-      Each dot is the middle result (median) across matching runs that use an option. Look for the longest line to see which setting has the biggest difference between its options.
-    </p>
+    <h3 class="solar-sub">Which setting changes peak concentration most?</h3>
+    <p class="note" style="margin-top:0">Each dot is the median across runs using that option. For early evening, the largest difference comes from the clustering method (×1.59 for k-means, ×1.13 for k-Shape).</p>
     <div id="multi-effect"></div>
-    <p class="takeaway">k-means against k-Shape moves the early-evening median from ×1.59 to ×1.13. Every other choice moves it by 0.06 or less.
-      K-Shape can align similar curves that peak at different times, so early- and late-evening patterns can end up in the same group.</p>
 
     <h3 class="solar-sub" id="multi-run-title">Groups in the selected run</h3>
-    <p class="note" style="margin-top:0">Use the profile cards to see what changed in the selected run. The solid line shows the group's average day and the dashed line shows its matching reference routine, where available. Look for changes in the hour or height of the rise near 5–8 pm.</p>
     <p class="note" id="multi-run-note"></p>
+    <p class="note">Solid lines show the selected run's profiles. Dashed lines show their closest matches in the reference run.</p>
     <div id="multi-run"></div>
-
-    <h3 class="solar-sub">Which weeks contribute data?</h3>
-    <p class="note" style="margin-top:0">
-      Use <strong>Home-days</strong> to see how many recorded days the selected run keeps each week. Colours show the routines of kept days and grey shows dropped days. Hover a week for counts and reasons for dropping days.
-      Use <strong>Routine mix (%)</strong> to compare the share of each routine among kept days, even when the weekly totals differ.
-    </p>
-    <div class="solar-controls" style="margin-top:6px"><div class="group" id="cal-mode"></div></div>
-    <div class="map-key" id="cal-key"></div>
-    <div id="cal-chart"></div>
-    <p class="note" id="cal-note"></p>
-
-    <p class="note">
-      To find the busiest 5% of hours, we rank each date and hour by average electricity use per home.
-      The agreement score (adjusted Rand index, or ARI) compares how the run and the reference group the days both keep. A score of 1 means identical groupings and 0 means chance-level agreement.
-    </p>
   </section>
 
   <!-- 4. Inside the evening peak: one home's appliances -->
   <section class="peak-panel" aria-labelledby="app-heading">
     <span class="step">4 · Appliances</span>
     <h2 id="app-heading">Inside the evening peak</h2>
-    <dl class="guide">
-      <dt>What it adds</dt><dd>The earlier charts compare routines across many homes. Here you can inspect a specific day to see which metered appliances drew power around a household's evening rise.</dd>
-      <dt>Try</dt><dd>Pick a home or click a routine in section 2. Use Previous and Next to step through matching days. Drag over the daily history to choose a date range, or zoom into the power chart to inspect a spike.</dd>
-      <dt>Data and method</dt><dd>This view uses the subset of IDEAL homes with appliance plug meters and room sensors. Power is averaged by minute and temperature by 10 minutes, with coarser averages at wider zoom levels.</dd>
-    </dl>
+    <p class="note">Compare whole-home power with metered appliance loads. Pick a home or click a routine in section 2, then use Previous and Next to step through matching days.</p>
 
     <div class="home-bar">
       <label for="home" class="note" style="font-weight:600;color:#263238">Home</label>
@@ -514,20 +375,16 @@
     <div class="app-layout">
       <div style="min-width:0">
         <div class="chart-label">Power (kW) · scroll or pinch to zoom, drag to pan · <span class="peak-key"></span>5–8 pm</div>
-        <p class="note">Compare the whole-home line with the appliance layers in the shaded window to see which recorded loads line up with a spike.</p>
         <div id="focus"></div>
         <div class="chart-label">Room temperature <span id="tempkey"></span></div>
-        <p class="note">Each row tracks one room over the same hours as the power chart. Use it to see whether a rise in power coincides with a change in room temperature.</p>
         <div id="temps"></div>
         <div class="chart-label">Whole study: daily kWh, with each day’s routine underneath · drag to select days</div>
-        <p class="note">Use this timeline to find dates to inspect. Bar height shows daily energy. The separate colour strip below the bars marks the routine assigned to each day.</p>
         <div id="context"></div>
         <p class="note" id="app-status" style="margin:6px 0 0"></p>
       </div>
       <aside class="side">
         <div>
           <h3>Energy in the selected period</h3>
-          <p class="note">The rows sum use over the period on screen. The 5–8 pm row gives the whole home's total in that window.</p>
           <div class="legend" id="legend"></div>
         </div>
         <div>
@@ -535,9 +392,7 @@
           <div class="routine-key" id="routine-key"></div>
         </div>
         <p class="note" style="margin:0">
-          “Everything else” is the difference between the whole-home meter and the measured plugs. It pools loads the plugs cannot identify individually.
-          Plugs report on change or about every hour, so each reading is held up to 65 minutes.
-          A plug with no reading counts as 0 W.
+          “Everything else” is the difference between the whole-home meter and the metered plugs.
         </p>
       </aside>
     </div>
@@ -547,19 +402,11 @@
   <section class="peak-panel" aria-labelledby="solar-heading">
     <span class="step">5 · Solar what-if</span>
     <h2 id="solar-heading">What would rooftop solar have saved?</h2>
-    <dl class="guide">
-      <dt>What it adds</dt><dd>This simulation tests how much measured demand could be covered by rooftop solar during the day and in the 5–8 pm window.</dd>
-      <dt>Scenario</dt><dd>Every home gets the same 3 kWp, south-facing system. We compare hourly solar estimates with measured use. Excess generation charges the optional 5 kWh battery before being exported. Bill savings use the home's study-era tariff where available, and exports earn about 5p per kWh. System costs are excluded.</dd>
-      <dt>Try</dt><dd>Toggle the battery and compare the routine bars at the bottom. For early-evening days in winter, the model moves from about 0% of 5–8 pm use covered without storage to 16% with it.</dd>
-    </dl>
-    <p class="note">Hourly solar estimates come from PVGIS and are calibrated by month to Sheffield Solar PV_Live. No home in the study had panels.</p>
+    <p class="note">We pair measured household use with hourly PVGIS estimates for a 3 kWp south-facing system, calibrated to Sheffield Solar PV_Live. Toggle the 5 kWh battery to compare scenarios. Savings use study-era tariffs and exclude system costs.</p>
     <div class="solar-controls" id="solar-controls"></div>
 
-    <h3 class="solar-sub">Where would the same panels generate more?</h3>
-    <p class="note" style="margin-top:0">
-      The map compares estimated generation per unit of panel capacity across the five study areas. Circle colour shows generation per kWp and size shows how many homes were studied there.
-      <strong>Select an area</strong> to see its modelled generation and financial estimates and highlight its homes below.
-    </p>
+    <h3 class="solar-sub">Solar generation by area</h3>
+    <p class="note" style="margin-top:0">Select an area to see its estimated generation and savings and highlight its homes below.</p>
     <div class="solar-area">
       <div>
         <div class="map-key" id="map-key"></div>
@@ -568,11 +415,8 @@
       <div id="area-detail"></div>
     </div>
 
-    <h3 class="solar-sub">How much does coverage vary between homes?</h3>
-    <p class="note" style="margin-top:0">
-      Each dot is one home. Farther right means solar covers more of that home's electricity use. Compare homes in the same area to see how coverage varies under the same generation assumptions.
-      <strong>Click a dot</strong> to see the home's bill savings, export payments and monthly profile.
-    </p>
+    <h3 class="solar-sub">Solar coverage by home</h3>
+    <p class="note" style="margin-top:0">Select a home to see its estimated bill savings, export payments and monthly generation.</p>
     <div class="chart-label">
       <span class="dot-key" style="background:#3a6ea5;margin-left:0"></span>house or bungalow
       <span class="dot-key" style="background:#d08a3a"></span>flat
@@ -585,8 +429,7 @@
       <span class="note" id="solar-home-facts"></span>
     </div>
     <div class="tiles" id="solar-tiles"></div>
-    <h3 class="solar-sub">When does this home use its solar?</h3>
-    <p class="note" style="margin-top:0">Compare the two bars to see how much generated energy serves the home each month. Compare the green bar with the dark line to see how much of the home's demand solar covers, including energy from the battery when enabled.</p>
+    <h3 class="solar-sub">Monthly generation and use</h3>
     <div class="chart-label">
       A typical month for this home ·
       <span class="sw" style="background:#f2c94c;display:inline-block"></span>solar generated
@@ -597,45 +440,11 @@
     <p class="note" id="solar-home-note"></p>
 
     <h3 class="solar-sub">How much 5–8 pm demand could solar cover?</h3>
-    <p class="note" style="margin-top:0">
-      This chart returns to the routines in section 1. The light bar gives the share of all-day use covered. The dark bar gives the share of 5–8 pm use covered. Compare both bars for the same routine to see whether solar covers demand when it matters for the evening peak.
-      <strong>Choose a season</strong> and toggle the battery to see how much daytime generation the model can shift into that window.
-    </p>
+    <p class="note" style="margin-top:0">Light bars show the share of all-day demand covered by solar. Dark bars show the share of 5–8 pm demand covered.</p>
     <div class="solar-controls" id="solar-season"></div>
     <div id="solar-bars"></div>
 
-    <p class="note">
-      Areas are placed at IDEAL’s weather-centre towns: Edinburgh, Livingston (West Lothian), Penicuik (Midlothian),
-      North Berwick (East Lothian) and Kirkcaldy (Fife). Panels: 3 kWp, facing south, tilted 35°, 14% system losses.
-      The battery charges only from solar surplus, loses 10% on the way in, starts each day empty and has no power limit,
-      so a 10 kWh battery adds almost nothing over 5 kWh.
-      Per-year values scale each season’s average day to the full season, so they need data in all four seasons.
-      Homes without a usable tariff use the median price (13.45p per kWh). With export paid at only 5p, a battery
-      mostly moves units from export (5p) to the home’s own use (about 13p), so it adds little money.
-      Hourly data overstates how much solar a home uses straight away, by 12–16% in a check on three homes with 1-second data.
-    </p>
-  </section>
-
-  <section class="peak-panel" aria-labelledby="changes-heading">
-    <span class="step">Notes · Proposal vs. final</span>
-    <h2 id="changes-heading">What changed from our proposal, and why</h2>
-    <p class="note">Everything else in the proposal was built as planned: routine cards, peak leverage, the 72-run multiverse with matching,
-      the specification curve, the radial clock, the appliance view, and links between them. Selecting a run in section 3 overlays its results on the reference charts.</p>
-    <table class="changes">
-      <thead><tr><th>Proposal</th><th>Final</th><th>Why</th></tr></thead>
-      <tbody>
-        <tr><td>A calendar of every home and day, coloured by coverage</td><td>Weekly bars of kept and dropped days, split by routine</td>
-          <td>About 250 homes × 690 days made the calendar too dense to read. Weekly bars show the same keep/drop decisions and the routine mix.</td></tr>
-        <tr><td>Solar: no battery, only direct use</td><td>Optional 5 kWh battery</td>
-          <td>Without storage, solar covers none of the winter evening peak, so a battery is the only way to test solar against our question. It stays a simple scenario.</td></tr>
-        <tr><td>Solar at hourly resolution, with a warning that hourly data is optimistic</td><td>Hourly, plus a measured correction</td>
-          <td>We checked three homes with 1-second data: hourly data overstates direct solar use by 12–16%.</td></tr>
-        <tr><td>Click a home to see its appliances</td><td>Appliance view for the enhanced homes only</td>
-          <td>Only those homes have plug meters. The view is linked by routine instead: click a routine in section 2 to step through its days.</td></tr>
-        <tr><td>Test with users whether showing uncertainty helps</td><td>Not done</td>
-          <td>No time for a user study. It is future work.</td></tr>
-      </tbody>
-    </table>
+    <p class="note">Annual estimates require electricity readings in all four seasons. Hourly averaging can overestimate how much solar a home uses directly.</p>
   </section>
 
   <div class="tip" id="tip" hidden></div>
@@ -650,8 +459,6 @@
     const SOLAR_AREAS = "../../../solar/output/area_summary.csv";
     const MULTI_RUNS = "../../../multiverse/output/runs.csv";
     const MULTI_ROUTINES = "../../../multiverse/output/routines.csv";
-    const CAL_DAYS = "../../../multiverse/output/calendar_days.csv";
-    const CAL_LABELS = "../../../multiverse/output/calendar_labels.txt";
 
     // These names match the five clusters exported for viz1.html.
     const routines = {
@@ -683,7 +490,6 @@
         if (r.leverage > 1) state.evening.add(r.cluster);
       });
       data.forEach(d => state.routineOf.set(dayKey(d.homeid, d.date), d.cluster));
-      state.days = data;
 
       drawRoutineCards(data);
       drawPeakChart(summary.map(r => ({
@@ -747,7 +553,7 @@
         const title = card.append("h2").text(routine.name);
         if (state.evening.has(cluster.id)) {
           title.append("span").attr("class", "badge")
-            .text(`peak leverage ×${d3.format(".2f")(state.leverage.get(cluster.id))}`);
+            .text(`peak concentration ×${d3.format(".2f")(state.leverage.get(cluster.id))}`);
         }
         card.append("p").attr("class", "note description").text(routine.description);
 
@@ -795,7 +601,7 @@
       svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${top - 10})`)
         .call(d3.axisTop(x).ticks(5, ".0%").tickSize(0));
       svg.append("text").attr("x", 1045).attr("y", top - 14).attr("text-anchor", "end")
-        .attr("fill", "#667085").attr("font-size", 13).text("Peak leverage");
+        .attr("fill", "#667085").attr("font-size", 13).text("Peak concentration");
 
       data.forEach((routine, index) => {
         const row = svg.append("g").attr("class", "row").attr("data-id", routine.id)
@@ -1585,10 +1391,9 @@
     const HOUR_COLS = d3.range(24).map(h => `p${String(h).padStart(2, "0")}`);
 
     async function startMultiverse() {
-      const [runs, rows, calDays, calText] = await Promise.all([d3.csv(MULTI_RUNS, d3.autoType),
-        d3.csv(MULTI_ROUTINES, d3.autoType), d3.csv(CAL_DAYS, d3.autoType), d3.text(CAL_LABELS)]);
-      startCalendar(calDays, calText);
-      startClock();
+      const [runs, rows] = await Promise.all([
+        d3.csv(MULTI_RUNS, d3.autoType), d3.csv(MULTI_ROUTINES, d3.autoType)
+      ]);
       runs.forEach(r => { r.is_reference = String(r.is_reference) === "True"; });
       multi.runs = runs;
       multi.routines = rows;
@@ -1602,7 +1407,6 @@
       div.selectAll("button").data(Object.keys(MULTI_IDS)).join("button").attr("type", "button").text(multiName)
         .on("click", (event, v) => { multi.routine = v; drawMultiverse(); });
       d3.select("#multi-settings").on("change", drawMultiCurve);
-      drawMultiTiles();
       drawMultiverse();
     }
 
@@ -1612,33 +1416,12 @@
       drawMultiEffect();
       drawMultiRun();
       linkRun();
-      drawCalendar();
-      drawClock();
-    }
-
-    function drawMultiTiles() {
-      const early = multi.routines.filter(d => d.routine === "Early-evening");
-      const kmeans = early.filter(d => d.algorithm === "kmeans");
-      const tiles = [
-        { v: `${early.filter(d => d.leverage > 1).length} of ${early.length}`,
-          l: "runs with early-evening leverage above ×1" },
-        { v: `×${lev(d3.min(kmeans, d => d.leverage))}–${lev(d3.max(kmeans, d => d.leverage))}`,
-          l: `its leverage over all ${kmeans.length} k-means runs, whatever the other four choices` },
-        { v: "k-means vs k-Shape",
-          l: "the choice with the largest difference in median early-evening leverage" }
-      ];
-      d3.select("#multi-tiles").selectAll(".tile").data(tiles).join(enter => {
-        const t = enter.append("div").attr("class", "tile");
-        t.append("div").attr("class", "v");
-        t.append("div").attr("class", "l");
-        return t;
-      }).call(t => t.select(".v").text(d => d.v)).call(t => t.select(".l").text(d => d.l));
     }
 
     function multiTip(event, run, row) {
       const lines = [`<div><b>${runText(run)}</b></div>`];
       if (row) {
-        lines.push(`<div><span>${multiName(row.routine)} leverage</span><b>×${lev(row.leverage)}</b></div>`);
+        lines.push(`<div><span>${multiName(row.routine)} peak concentration</span><b>×${lev(row.leverage)}</b></div>`);
         lines.push(`<div><span>Share of peak energy</span><span>${d3.format(".0%")(row.peak_share)}</span></div>`);
         lines.push(`<div><span>Share of days</span><span>${d3.format(".0%")(row.days_share)}</span></div>`);
       }
@@ -1678,7 +1461,7 @@
         .style("overflow", "hidden").attr("viewBox", `0 0 ${width} ${height}`);
       svg.selectAll("*").remove();
 
-      svg.append("text").attr("x", 12).attr("y", 14).attr("font-size", 12).attr("font-weight", 600).attr("fill", "#263238").text("Leverage");
+      svg.append("text").attr("x", 12).attr("y", 14).attr("font-size", 12).attr("font-weight", 600).attr("fill", "#263238").text("Peak concentration");
       const key = svg.append("g").attr("transform", `translate(${left + 6},14)`).attr("font-size", 12).attr("fill", "#263238");
       key.append("circle").attr("cx", 0).attr("cy", -4).attr("r", 4.5).attr("fill", color);
       key.append("text").attr("x", 10).attr("y", 0).text("k-means run");
@@ -1758,7 +1541,7 @@
       const p = row.selectAll("g").data(d => d.points.map(pt => ({ ...pt, c: d.c }))).join("g")
         .attr("transform", d => `translate(${x(d.v)},0)`);
       p.append("circle").attr("r", 6).attr("fill", "white").attr("stroke", multiColor(multi.routine)).attr("stroke-width", 2.5)
-        .append("title").text(d => `${d.c.text(d.o)}: median leverage ×${lev(d.v)}`);
+        .append("title").text(d => `${d.c.text(d.o)}: median peak concentration ×${lev(d.v)}`);
       // Put values on the right so nearby dots do not cover their labels.
       row.append("text").attr("x", width - right + 24).attr("y", 4).attr("font-size", 12).attr("fill", "#263238")
         .text(d => d.points.map(pt => `${d.c.text(pt.o)} ×${lev(pt.v)}`).join("   ·   "));
@@ -1771,7 +1554,7 @@
       d3.select("#multi-run-title").text(run.is_reference ? "Groups in the reference run" : "Groups in the selected run");
       d3.select("#multi-run-note").html(`<strong>${runText(run)}</strong> · ${d3.format(",")(run.home_days)} home-days · ` +
         `agreement with reference ${d3.format(".2f")(run.ari)}.` +
-        (run.peak === "top5" ? " Leverage uses the busiest 5% of hours. The shaded band still marks 5–8 pm." : ""));
+        (run.peak === "top5" ? " Peak uses the busiest 5% of hours. Shading marks 5–8 pm." : ""));
       const cols = 3, panelW = 320, panelH = 170, gapX = 20, gapY = 16;
       const width = cols * panelW + (cols - 1) * gapX, height = Math.ceil(rows.length / cols) * (panelH + gapY);
       const ymax = d3.max(rows.concat([...ref.values()]), d => d3.max(HOUR_COLS, h => d[h]));
@@ -1789,7 +1572,7 @@
       panel.append("rect").attr("width", panelW).attr("height", 4).attr("rx", 2).attr("fill", d => multiColor(d.routine));
       panel.append("text").attr("x", 14).attr("y", 24).attr("font-size", 14).attr("font-weight", 600).text(d => multiName(d.routine));
       panel.append("text").attr("x", 14).attr("y", 42).attr("font-size", 12).attr("fill", "#667085")
-        .text(d => `leverage ×${lev(d.leverage)} · ${d3.format(".0%")(d.days_share)} of days · peaks at ${d.peak_hour}:00`);
+        .text(d => `peak concentration ×${lev(d.leverage)} · ${d3.format(".0%")(d.days_share)} of days · peaks at ${d.peak_hour}:00`);
       panel.append("path").attr("d", d => ref.has(d.routine) ? line(HOUR_COLS.map(h => ref.get(d.routine)[h])) : null)
         .attr("fill", "none").attr("stroke", "#9aa5ae").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 3");
       panel.append("path").attr("d", d => line(HOUR_COLS.map(h => d[h]))).attr("fill", "none")
@@ -1797,311 +1580,6 @@
       panel.append("g").attr("transform", `translate(0,${panelH - 24})`)
         .call(d3.axisBottom(x).tickValues([0, 6, 12, 17, 20, 23]).tickFormat(h => `${h}h`).tickSize(3))
         .call(g => g.select(".domain").attr("stroke", "#d5dde4")).selectAll("text").attr("font-size", 10);
-    }
-
-    const cal = { days: [], labels: new Map(), first: null, homeRange: new Map(), mode: "count" };
-    const CAL_DROP = ["missing hours", "coverage below threshold", "weekend (weekdays run)", "clock-change day or server issue"];
-
-    function startCalendar(days, text) {
-      const lines = text.trim().split("\n");
-      cal.first = d3.utcParse("%Y-%m-%d")(lines[0]);
-      lines.slice(1).forEach(l => { const [id, s] = l.split("\t"); cal.labels.set(id, s); });
-      cal.days = days;
-      days.forEach((d, i) => {
-        const r = cal.homeRange.get(d.homeid);
-        if (r) r[1] = i + 1; else cal.homeRange.set(d.homeid, [i, i + 1]);
-        d.week = Math.floor(d.day / 7);
-        d.weekend = [0, 6].includes(d3.utcDay.offset(cal.first, d.day).getUTCDay());
-      });
-      d3.select("#cal-mode").selectAll("button").data([["count", "Home-days"], ["share", "Routine mix (%)"]]).join("button")
-        .attr("type", "button").text(d => d[1]).on("click", (event, d) => { cal.mode = d[0]; drawCalendar(); });
-    }
-
-    function calRun() {
-      const s = cal.labels.get(multi.run);
-      const name = new Map(multi.byRun.get(multi.run).map(d => [String(d.cluster), d.routine]));
-      return { s, name };
-    }
-
-    function dropReason(d, run) {
-      if (!d.complete) return CAL_DROP[0];
-      if (d.coverage < run.coverage * 100) return CAL_DROP[1];
-      if (run.days === "weekdays" && d.weekend) return CAL_DROP[2];
-      return CAL_DROP[3];
-    }
-
-    function drawCalendar() {
-      if (!cal.days.length) return;
-      const { s, name } = calRun();
-      const run = multi.runs.find(r => r.run_id === multi.run);
-      const keys = Object.keys(MULTI_IDS).concat(["unmatched"]).filter(r => Array.from(name.values()).includes(r));
-
-      const nWeeks = d3.max(cal.days, d => d.week) + 1;
-      const weeks = d3.range(nWeeks).map(w => {
-        const o = { week: w, start: d3.utcDay.offset(cal.first, w * 7), kept: 0, dropped: 0, reasons: {} };
-        keys.forEach(k => { o[k] = 0; });
-        CAL_DROP.forEach(k => { o.reasons[k] = 0; });
-        return o;
-      });
-      let kept = 0;
-      cal.days.forEach((d, i) => {
-        const w = weeks[d.week];
-        if (s[i] === ".") { w.dropped++; w.reasons[dropReason(d, run)]++; }
-        else { const r = name.get(s[i]); w[r]++; w.kept++; kept++; }
-      });
-      const share = cal.mode === "share";
-      const layers = share ? keys : keys.concat(["dropped"]);
-      const value = (w, k) => share ? (w.kept ? w[k] / w.kept : 0) : w[k];
-      const stack = d3.stack().keys(layers).value(value)(weeks);
-
-      const width = 1000, left = 56, right = 12, top = 26, h = 300, bottom = 26;
-      const x = d3.scaleBand().domain(weeks.map(w => w.week)).range([left, width - right]).paddingInner(0.12);
-      const y = d3.scaleLinear().domain([0, share ? 1 : d3.max(weeks, w => w.kept + w.dropped)]).nice().range([top + h, top]);
-      const fill = k => k === "dropped" ? "#d5dde4" : multiColor(k);
-
-      const svg = d3.select("#cal-chart").selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${width} ${top + h + bottom}`);
-      svg.selectAll("*").remove();
-      svg.append("g").attr("transform", `translate(${left},0)`)
-        .call(d3.axisLeft(y).ticks(6).tickFormat(share ? d3.format(".0%") : d3.format(",")).tickSize(-(width - left - right)))
-        .call(g => g.select(".domain").remove())
-        .call(g => g.selectAll(".tick line").attr("stroke", "#e2e7ed"))
-        .call(g => g.selectAll("text").attr("font-size", 11).attr("fill", "#667085"));
-      svg.append("text").attr("x", 0).attr("y", 11).attr("font-size", 11).attr("fill", "#667085")
-        .text(share ? "share of kept days" : "home-days per week");
-      const months = weeks.filter((w, i) => i === 0 || w.start.getUTCMonth() !== weeks[i - 1].start.getUTCMonth());
-      svg.append("g").selectAll("text").data(months.filter(w => w.start.getUTCMonth() % 3 === 0)).join("text")
-        .attr("x", w => x(w.week)).attr("y", top + h + 18).attr("font-size", 11).attr("fill", "#667085")
-        .text(w => d3.utcFormat("%b %y")(w.start));
-      // Shade winter weeks to make the seasonal pattern visible.
-      const winter = weeks.filter(w => [11, 0, 1].includes(w.start.getUTCMonth()));
-      svg.insert("g", ":first-child").selectAll("rect").data(winter).join("rect").attr("x", w => x(w.week) - 1)
-        .attr("width", x.step()).attr("y", top).attr("height", h).attr("fill", "#eef4fa");
-      svg.append("text").attr("x", width - right).attr("y", 11).attr("text-anchor", "end").attr("font-size", 11)
-        .attr("fill", "#667085").text("light blue = winter (Dec–Feb)");
-
-      svg.append("g").selectAll("g").data(stack).join("g").attr("fill", d => fill(d.key))
-        .selectAll("rect").data(d => d).join("rect").attr("x", d => x(d.data.week)).attr("width", x.bandwidth())
-        .attr("y", d => y(d[1])).attr("height", d => Math.max(0, y(d[0]) - y(d[1])));
-
-      svg.append("g").selectAll("rect").data(weeks).join("rect").attr("x", w => x(w.week) - 1).attr("width", x.step())
-        .attr("y", top).attr("height", h).attr("fill", "transparent")
-        .on("mouseenter", function () { d3.select(this).attr("fill", "rgba(38,50,56,.06)"); })
-        .on("mouseleave", function () { d3.select(this).attr("fill", "transparent"); multiUntip(); })
-        .on("mousemove", (event, w) => {
-          const pct = v => w.kept ? ` (${d3.format(".0%")(v / w.kept)})` : "";
-          const lines = [`<div><b>Week of ${d3.utcFormat("%d %b %Y")(w.start)}</b></div>`,
-            `<div><span>Kept home-days</span><b>${w.kept}</b></div>`]
-            .concat(keys.filter(k => w[k]).map(k => `<div><span style="color:${multiColor(k)}">● ${multiName(k)}</span><span>${w[k]}${pct(w[k])}</span></div>`))
-            .concat([`<div><span>Dropped</span><b>${w.dropped}</b></div>`])
-            .concat(CAL_DROP.filter(k => w.reasons[k]).map(k => `<div class="muted"><span>${k}</span><span>${w.reasons[k]}</span></div>`));
-          const tip = document.getElementById("tip");
-          tip.innerHTML = lines.join("");
-          tip.hidden = false;
-          tip.style.left = `${event.clientX + 16 + tip.offsetWidth > window.innerWidth ? event.clientX - tip.offsetWidth - 16 : event.clientX + 16}px`;
-          tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
-        });
-
-      const key = d3.select("#cal-key").selectAll("span.item").data(layers).join(enter => {
-        const sp = enter.append("span").attr("class", "item").style("white-space", "nowrap");
-        sp.append("span").attr("class", "dot-key").style("border-radius", "2px");
-        sp.append("span").attr("class", "t");
-        return sp;
-      });
-      key.select(".dot-key").style("background", fill);
-      key.select(".t").text(k => k === "dropped" ? "recorded, dropped" : multiName(k));
-      d3.selectAll("#cal-mode button").attr("aria-pressed", d => d[0] === cal.mode);
-      d3.select("#cal-note").html(`<strong>${runText(run)}</strong> keeps ${d3.format(",")(kept)} of ` +
-        `${d3.format(",")(cal.days.length)} recorded home-days (${d3.format(".0%")(kept / cal.days.length)}), from ${run.homes} homes.`);
-    }
-
-    // Place early-evening homes at the outside next to the 5-8 pm arc.
-    const CLOCK_ORDER = ["Steady / daytime", "Mid-morning", "Sharp morning", "Late-evening", "unmatched", "Early-evening"];
-    const CLOCK_SEASONS = [["all", "Whole year"], ["winter", "Winter"], ["spring", "Spring"], ["summer", "Summer"], ["autumn", "Autumn"]];
-    const clock = { season: "winter", iso: null, hover: null, rings: [], geom: null, profiles: new Map(), groups: [] };
-    const seasonOf = month => [12, 1, 2].includes(month) ? "winter" : month <= 5 ? "spring" : month <= 8 ? "summer" : "autumn";
-    const hourText = h => h === 0 ? "midnight" : h === 12 ? "noon" : h < 12 ? `${h} am` : `${h - 12} pm`;
-
-    function startClock() {
-      CLOCK_SEASONS.forEach(([k]) => clock.profiles.set(k, new Map()));
-      state.days.forEach(d => {
-        ["all", seasonOf(d.date.getUTCMonth() + 1)].forEach(k => {
-          const m = clock.profiles.get(k);
-          if (!m.has(d.homeid)) m.set(d.homeid, { wh: new Array(24).fill(0), days: 0, total: 0 });
-          const p = m.get(d.homeid);
-          HOUR_COLS.forEach((c, h) => { p.wh[h] += d[c] * d.daily_wh; });
-          p.days++;
-          p.total += d.daily_wh;
-        });
-      });
-      clock.profiles.forEach(m => m.forEach(p => { p.wh = p.wh.map(v => v / p.days); p.kwh = p.total / p.days / 1000; }));
-
-      d3.select("#clock-season").selectAll("button").data(CLOCK_SEASONS).join("button").attr("type", "button")
-        .text(d => d[1]).on("click", (event, d) => { clock.season = d[0]; drawClock(); });
-      const canvas = document.getElementById("clock-canvas");
-      canvas.addEventListener("mousemove", clockHover);
-      canvas.addEventListener("mouseleave", () => { clock.hover = null; multiUntip(); drawClock(); });
-      canvas.addEventListener("click", () => {
-        const ring = clock.rings.find(r => r.home === clock.hover);
-        if (ring) { clock.iso = clock.iso === ring.routine ? null : ring.routine; drawClock(); }
-      });
-      new ResizeObserver(() => drawClock()).observe(document.querySelector(".clockbox"));
-    }
-
-    function clockGroups() {
-      const { s, name } = calRun();
-      const profiles = clock.profiles.get(clock.season);
-      const homes = [];
-      cal.homeRange.forEach(([a, b], home) => {
-        const counts = new Map();
-        for (let i = a; i < b; i++) if (s[i] !== ".") counts.set(s[i], (counts.get(s[i]) || 0) + 1);
-        if (!counts.size || !profiles.has(home)) return;
-        const [top, n] = d3.greatest(counts, d => d[1]);
-        const kept = d3.sum(counts.values());
-        homes.push({ home, routine: name.get(top), share: n / kept, kept, p: profiles.get(home) });
-      });
-      return CLOCK_ORDER.map(r => homes.filter(h => h.routine === r)
-        .sort((a, b) => d3.maxIndex(a.p.wh) - d3.maxIndex(b.p.wh) || b.p.kwh - a.p.kwh));
-    }
-
-    function drawClock() {
-      if (!clock.profiles.size || !multi.run) return;
-      const box = document.querySelector(".clockbox"), S = box.clientWidth, ratio = window.devicePixelRatio || 1;
-      const canvas = document.getElementById("clock-canvas");
-      canvas.width = S * ratio;
-      canvas.height = S * ratio;
-      const g = canvas.getContext("2d");
-      g.setTransform(ratio, 0, 0, ratio, 0, 0);
-      g.clearRect(0, 0, S, S);
-      const cx = S / 2, cy = S / 2, R1 = S / 2 - (S < 420 ? 26 : 34), R0 = S * 0.19;
-      const groups = clockGroups();
-      clock.groups = groups;
-      const n = d3.sum(groups, x => x.length), bands = groups.filter(x => x.length).length;
-      const gap = Math.max(3, S / 120), ringW = (R1 - R0 - gap * (bands - 1)) / n;
-      const A = h => -Math.PI / 2 + h / 24 * 2 * Math.PI;
-
-      g.fillStyle = "rgba(245,140,20,.08)";
-      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R1 + 6, A(17), A(20)); g.closePath(); g.fill();
-
-      clock.rings = [];
-      let r = R0;
-      groups.forEach((grp, gi) => {
-        if (!grp.length) return;
-        const routine = CLOCK_ORDER[gi], color = multiColor(routine), dim = clock.iso !== null && clock.iso !== routine;
-        grp.forEach(h => {
-          const mx = d3.max(h.p.wh) || 1;
-          for (let hr = 0; hr < 24; hr++) {
-            const v = h.p.wh[hr] / mx;
-            g.globalAlpha = (dim ? 0.12 : 1) * (0.06 + 0.94 * Math.pow(v, 1.6));
-            g.fillStyle = color;
-            g.beginPath();
-            g.arc(cx, cy, r + ringW, A(hr) + 0.004, A(hr + 1) - 0.004);
-            g.arc(cx, cy, r, A(hr + 1) - 0.004, A(hr) + 0.004, true);
-            g.closePath(); g.fill();
-          }
-          clock.rings.push({ ...h, r0: r, r1: r + ringW });
-          r += ringW;
-        });
-        r += gap;
-      });
-      g.globalAlpha = 1;
-
-      g.save(); g.strokeStyle = "#f08a00"; g.lineWidth = 3; g.lineCap = "round"; g.shadowColor = "rgba(240,138,0,.55)"; g.shadowBlur = 10;
-      g.beginPath(); g.arc(cx, cy, R1 + 7, A(17), A(20)); g.stroke(); g.stroke(); g.restore();
-
-      g.strokeStyle = "#c3ccd5"; g.lineWidth = 1;
-      g.font = `${S < 420 ? 9.5 : 11}px "IBM Plex Mono", monospace`; g.textAlign = "center"; g.textBaseline = "middle";
-      for (let h = 0; h < 24; h++) {
-        const a = A(h), big = h % 3 === 0;
-        g.beginPath();
-        g.moveTo(cx + Math.cos(a) * (R1 + 2), cy + Math.sin(a) * (R1 + 2));
-        g.lineTo(cx + Math.cos(a) * (R1 + (big ? 9 : 5)), cy + Math.sin(a) * (R1 + (big ? 9 : 5)));
-        g.stroke();
-        if (big) {
-          const lr = R1 + (S < 420 ? 17 : 22);
-          g.fillStyle = h >= 17 && h <= 20 ? "#d97700" : "#667085";
-          g.fillText(`${h}h`, cx + Math.cos(a) * lr, cy + Math.sin(a) * lr);
-        }
-      }
-
-      const hr = clock.rings.find(d => d.home === clock.hover);
-      if (hr) {
-        g.strokeStyle = "#263238"; g.lineWidth = 1.2;
-        g.beginPath(); g.arc(cx, cy, (hr.r0 + hr.r1) / 2, 0, 2 * Math.PI); g.stroke();
-      }
-
-      const shown = clock.rings.filter(d => clock.iso === null || d.routine === clock.iso);
-      const total = d3.range(24).map(h => d3.sum(shown, d => d.p.wh[h]));
-      g.fillStyle = "#263238";
-      g.font = `800 ${S * 0.085}px "Big Shoulders Display", sans-serif`;
-      g.fillText(`${shown.length}`, cx, cy - S * 0.03);
-      g.font = `${S < 420 ? 9.5 : 11}px "IBM Plex Mono", monospace`; g.fillStyle = "#667085";
-      g.fillText("homes", cx, cy + S * 0.03);
-      g.fillText(`peak ${hourText(d3.maxIndex(total))}`, cx, cy + S * 0.03 + 14);
-      clock.geom = { cx, cy, R0, R1 };
-
-      d3.selectAll("#clock-season button").attr("aria-pressed", d => d[0] === clock.season);
-      drawClockLegend();
-      drawClockCard();
-    }
-
-    function drawClockLegend() {
-      const items = CLOCK_ORDER.map((r, i) => ({ r, n: clock.groups[i].length })).filter(d => d.n).reverse();
-      d3.select("#clock-legend").selectAll("button").data(items, d => d.r).join(enter => {
-        const b = enter.append("button").attr("type", "button");
-        b.append("i");
-        b.append("span").attr("class", "t");
-        b.append("span").attr("class", "n");
-        return b;
-      }).on("click", (event, d) => { clock.iso = clock.iso === d.r ? null : d.r; drawClock(); })
-        .attr("aria-pressed", d => clock.iso === d.r).classed("dim", d => clock.iso !== null && clock.iso !== d.r)
-        .call(b => b.select("i").style("background", d => multiColor(d.r)))
-        .call(b => b.select(".t").text(d => multiName(d.r)))
-        .call(b => b.select(".n").text(d => d.n));
-    }
-
-    function drawClockCard() {
-      const ring = clock.rings.find(d => d.home === clock.hover);
-      const season = CLOCK_SEASONS.find(s => s[0] === clock.season)[1].toLowerCase();
-      const el = d3.select("#clock-card");
-      if (!ring) {
-        const shown = clock.rings.filter(d => clock.iso === null || d.routine === clock.iso);
-        const total = d3.range(24).map(h => d3.sum(shown, d => d.p.wh[h]));
-        const peak = d3.sum(total.slice(17, 20)) / d3.sum(total);
-        el.html(`<div class="eyebrow"><span>${clock.iso === null ? "All homes" : multiName(clock.iso)}</span><span>${season}</span></div>
-          <div class="big" style="color:#d97700">${d3.format(".0%")(peak)}</div>
-          <div class="row"><span>of their use falls in the 3 hours 5–8 pm (a flat day would put 13% there)</span></div>
-          <div class="row"><span>Homes shown</span><b>${shown.length}</b></div>
-          <div class="row"><span>Average use per home</span><b>${d3.format(".1f")(d3.mean(shown, d => d.p.kwh))} kWh/day</b></div>`);
-        return;
-      }
-      el.html(`<div class="eyebrow"><span>Home ${ring.home}</span><span style="color:${multiColor(ring.routine)}">● ${multiName(ring.routine)}</span></div>
-        <div class="big">${d3.format(".1f")(ring.p.kwh)} <span style="font-size:18px;color:#667085">kWh/day</span></div>
-        <div class="row"><span>Busiest hour (${season})</span><b>${hourText(d3.maxIndex(ring.p.wh))}</b></div>
-        <div class="row"><span>Share of use 5–8 pm</span><b>${d3.format(".0%")(d3.sum(ring.p.wh.slice(17, 20)) / d3.sum(ring.p.wh))}</b></div>
-        <div class="row"><span>Days on its main routine</span><b>${d3.format(".0%")(ring.share)} of ${ring.kept}</b></div>`);
-    }
-
-    function clockHover(event) {
-      if (!clock.geom) return;
-      const b = event.target.getBoundingClientRect();
-      const x = event.clientX - b.left - clock.geom.cx, y = event.clientY - b.top - clock.geom.cy, rr = Math.hypot(x, y);
-      const ring = clock.rings.find(d => rr >= d.r0 && rr < d.r1);
-      if (!ring) {
-        if (clock.hover !== null) { clock.hover = null; drawClock(); }
-        multiUntip();
-        return;
-      }
-      let ang = Math.atan2(y, x) + Math.PI / 2;
-      if (ang < 0) ang += 2 * Math.PI;
-      const hr = Math.floor(ang / (2 * Math.PI) * 24) % 24;
-      if (clock.hover !== ring.home) { clock.hover = ring.home; drawClock(); }
-      const tip = document.getElementById("tip");
-      tip.innerHTML = `<div><b>Home ${ring.home}</b><span>${multiName(ring.routine)}</span></div>
-        <div><span>${hourText(hr)}–${hourText((hr + 1) % 24)}</span><b>${d3.format(",.0f")(ring.p.wh[hr])} Wh</b></div>
-        <div class="muted"><span>average over its ${clock.season === "all" ? "" : clock.season + " "}days</span></div>`;
-      tip.hidden = false;
-      tip.style.left = `${event.clientX + 16 + tip.offsetWidth > window.innerWidth ? event.clientX - tip.offsetWidth - 16 : event.clientX + 16}px`;
-      tip.style.top = `${Math.min(event.clientY + 12, window.innerHeight - tip.offsetHeight - 8)}px`;
     }
 
     // Show the chosen run in the routine cards and peak bars.
@@ -2122,7 +1600,7 @@
         const all = multi.routines.filter(d => d.routine === name);
         const [lo, hi] = d3.extent(all, d => d.leverage);
         const selected = isRef ? "" : row
-          ? `<b>Selected run: leverage ×${lev(row.leverage)}, ${pctf(row.days_share)} of days.</b>`
+          ? `<b>Selected run: peak concentration ×${lev(row.leverage)}, ${pctf(row.days_share)} of days.</b>`
           : "<b>Selected run: no matching group.</b>";
         d3.select(`#cards .card[data-id="${id}"] .run-range`).html(selected);
         d3.select(`#cards .card[data-id="${id}"] .run-overlay`).selectAll("path").data(!isRef && row ? [row] : []).join("path")
@@ -2138,7 +1616,7 @@
         g.append("line").attr("x1", lx(1)).attr("x2", lx(1)).attr("y1", 78).attr("y2", 90).attr("stroke", "#9aa5ae");
         g.append("text").attr("x", 1045).attr("y", 74).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#667085")
           .text(`range in ${all.length} runs`);
-        g.append("title").text(`${routines[id].name}: leverage over the ${all.length} runs that match it. ` +
+        g.append("title").text(`${routines[id].name}: peak concentration over the ${all.length} runs that match it. ` +
           `Line = range, circle = median, grey tick = ×1.`);
         if (!isRef && row) {
           const x = state.peakX, cap = v => Math.min(x(v), x.range()[1]);
