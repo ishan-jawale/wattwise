@@ -28,21 +28,12 @@
 
     h1 { margin-bottom: 8px; }
     h1 + .note { margin-top: 0; }
+    #status:empty { display: none; }
 
     .note {
       color: #667085;
       font-size: 14px;
       line-height: 1.6;
-    }
-
-    .step {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: #667085;
-      margin-bottom: 4px;
     }
 
     #cards {
@@ -273,7 +264,7 @@
     .intro { margin-top: 22px; display: grid; gap: 14px; }
     .intro h2 { margin: 0; font-size: 22px; }
     .intro p { margin: 0; }
-    .answer { font-size: 16px; line-height: 1.45; background: #fff7e6; border-left: 5px solid #c78308; border-radius: 8px; padding: 12px 16px; }
+    .answer { font-size: 16px; line-height: 1.45; background: #fff7e6; border: 1px solid #e2e7ed; border-radius: 8px; padding: 12px 16px; }
     @media (max-width: 860px) {
       .app-layout { grid-template-columns: 1fr; }
       .solar-area { grid-template-columns: 1fr; }
@@ -297,14 +288,13 @@
     </section>
     <p class="note">IDEAL followed <b>255 homes</b> around Edinburgh from 2016 to 2018. We converted second-by-second meter readings from 254 homes to hourly energy. Filtering for complete days with at least 80% of expected readings in every hour left <b>33,905 home-days from 252 homes</b>. A home-day is one home on one date.</p>
   </div>
-  <div id="status" class="note" style="margin-top:14px">Loading profiles...</div>
+  <div id="status" class="note" role="status">Loading profiles…</div>
 
   <!-- 1. Daily routines found (from viz1.html) -->
   <section style="margin-top:28px" id="sec-data">
-    <span class="step">1 · Daily routines</span>
-    <h2 style="margin:0;font-size:26px">Daily routines found</h2>
+    <h2 style="margin:0;font-size:26px">Daily routines</h2>
     <p class="run-banner"></p>
-    <p class="note">K-means groups home-days into five routines according to when they use electricity. Each line shows the routine's average hourly share of daily use, and the band shows the middle 50% of days.</p>
+    <p class="note">K-means groups home-days by when they use electricity. Bands span the middle 50% of days.</p>
     <p class="note">
       <span class="peak-key"></span>
       Shaded region: 5–8 pm · UK local time
@@ -314,37 +304,34 @@
 
   <!-- 2. Who drives the peak? (cluster_peak_summary.csv) -->
   <section class="peak-panel" aria-labelledby="peak-heading">
-    <span class="step">2 · Peak contribution</span>
-    <h2 id="peak-heading">Which routines contribute to 5–8 pm use?</h2>
+    <h2 id="peak-heading">Peak contribution by routine</h2>
     <p class="run-banner"></p>
-    <p class="note">The grey bar shows each routine's share of all-day electricity. The coloured bar shows its share of 5–8 pm electricity. <b>Peak concentration</b> divides the coloured share by the grey share. Click a row to explore that routine in the appliance view.</p>
-    <p class="note">In the reference analysis, early-evening days account for 21% of all-day electricity and 34% of 5–8 pm electricity (×1.61). Steady days contribute the largest share of 5–8 pm electricity (35%).</p>
+    <p class="note"><b>Peak concentration</b> is the share of 5–8 pm electricity divided by the share of all-day electricity. Select a routine to open its appliance view.</p>
+    <p class="note">Early evening has the highest concentration. Steady days supply the most peak electricity in the reference run.</p>
     <div id="peak-chart"></div>
   </section>
 
   <!-- 3. Robustness: the multiverse of analysis choices (multiverse/output) -->
   <section class="peak-panel" aria-labelledby="multi-heading">
-    <span class="step">3 · Robustness (multiverse)</span>
-    <h2 id="multi-heading">Does the early-evening finding hold up?</h2>
+    <h2 id="multi-heading">Sensitivity to analysis choices</h2>
     <p class="note">We ran <span id="multi-n">72</span> combinations of coverage threshold, group count, clustering method, day selection and peak definition. Early evening's peak concentration exceeds ×1 in 71 runs.</p>
 
-    <h3 class="solar-sub">Count the runs above ×1</h3>
-    <p class="note" style="margin-top:0">Each dot is one run with a group matched to the selected routine. Above ×1, the routine accounts for a greater share of peak electricity than of all-day electricity. Click a dot to overlay that run on the routine cards and peak contribution chart.</p>
+    <h3 class="solar-sub">Peak concentration across runs</h3>
+    <p class="note" style="margin-top:0">Select a run to compare it with the reference in the routine and peak charts.</p>
     <div class="solar-controls" id="multi-routine"></div>
     <p class="note" id="multi-count" aria-live="polite"></p>
-    <label class="note"><input type="checkbox" id="multi-settings"> Show the settings grid below the dots</label>
+    <label class="note"><input type="checkbox" id="multi-settings"> Show run settings</label>
     <div id="multi-curve"></div>
 
-    <h3 class="solar-sub">Which setting changes peak concentration most?</h3>
-    <p class="note" style="margin-top:0">Each dot is the median across runs using that option. For early evening, the largest difference comes from the clustering method (×1.59 for k-means, ×1.13 for k-Shape).</p>
+    <h3 class="solar-sub">Median concentration by setting</h3>
+    <p class="note" style="margin-top:0">Clustering method changes early-evening concentration the most.</p>
     <div id="multi-effect"></div>
   </section>
 
   <!-- 4. Inside the evening peak: one home's appliances -->
   <section class="peak-panel" aria-labelledby="app-heading">
-    <span class="step">4 · Appliances</span>
-    <h2 id="app-heading">Inside the evening peak</h2>
-    <p class="note">Compare whole-home power with metered appliance loads. Pick a home or click a routine in section 2, then use Previous and Next to step through matching days.</p>
+    <h2 id="app-heading">Household and appliance demand</h2>
+    <p class="note">Previous and Next step through days matching the selected routine.</p>
 
     <div class="home-bar">
       <label for="home" class="note" style="font-weight:600;color:#263238">Home</label>
@@ -353,8 +340,8 @@
     </div>
 
     <div class="controls">
-      <button id="prev" type="button">← Previous</button>
-      <button id="next" type="button">Next →</button>
+      <button id="prev" type="button">Previous</button>
+      <button id="next" type="button">Next</button>
       <span class="day-type" id="day-type"></span>
       <span class="range" id="range"></span>
     </div>
@@ -368,11 +355,11 @@
 
     <div class="app-layout">
       <div style="min-width:0">
-        <div class="chart-label">Power (kW) · scroll or pinch to zoom, drag to pan · <span class="peak-key"></span>5–8 pm</div>
+        <div class="chart-label">Power (kW) · <span class="peak-key"></span>5–8 pm</div>
         <div id="focus"></div>
         <div class="chart-label">Room temperature <span id="tempkey"></span></div>
         <div id="temps"></div>
-        <div class="chart-label">Whole study: daily kWh, with each day’s routine underneath · drag to select days</div>
+        <div class="chart-label">Daily energy (kWh) · drag to select dates</div>
         <div id="context"></div>
         <p class="note" id="app-status" style="margin:6px 0 0"></p>
       </div>
@@ -394,13 +381,11 @@
 
   <!-- 5. What would rooftop solar have saved? (solar/output) -->
   <section class="peak-panel" aria-labelledby="solar-heading">
-    <span class="step">5 · Solar what-if</span>
-    <h2 id="solar-heading">What would rooftop solar have saved?</h2>
-    <p class="note">We pair measured household use with hourly PVGIS estimates for a 3 kWp south-facing system, calibrated to Sheffield Solar PV_Live. Toggle the 5 kWh battery to compare scenarios. Savings use study-era tariffs and exclude system costs.</p>
+    <h2 id="solar-heading">Rooftop solar and storage</h2>
+    <p class="note">We pair measured household use with hourly PVGIS estimates for a 3 kWp south-facing system, calibrated to Sheffield Solar PV_Live. Savings use study-era tariffs and exclude system costs.</p>
     <div class="solar-controls" id="solar-controls"></div>
 
     <h3 class="solar-sub">Solar generation by area</h3>
-    <p class="note" style="margin-top:0">Select an area to see its estimated generation and savings and highlight its homes below.</p>
     <div class="solar-area">
       <div>
         <div class="map-key" id="map-key"></div>
@@ -410,7 +395,6 @@
     </div>
 
     <h3 class="solar-sub">Solar coverage by home</h3>
-    <p class="note" style="margin-top:0">Select a home to see its estimated bill savings, export payments and monthly generation.</p>
     <div class="chart-label">
       <span class="dot-key" style="background:#3a6ea5;margin-left:0"></span>house or bungalow
       <span class="dot-key" style="background:#d08a3a"></span>flat
@@ -418,14 +402,13 @@
     </div>
     <div id="solar-homes-plot"></div>
     <div class="home-bar" style="margin-top:6px">
-      <label for="solar-home" class="note" style="font-weight:600;color:#263238">Selected</label>
+      <label for="solar-home" class="note" style="font-weight:600;color:#263238">Home</label>
       <select id="solar-home"></select>
       <span class="note" id="solar-home-facts"></span>
     </div>
     <div class="tiles" id="solar-tiles"></div>
     <h3 class="solar-sub">Monthly generation and use</h3>
     <div class="chart-label">
-      A typical month for this home ·
       <span class="sw" style="background:#f2c94c;display:inline-block"></span>solar generated
       <span class="sw" style="background:#159b83;display:inline-block"></span>used at home (bill saving)
       <span class="sw" style="background:#263238;display:inline-block;height:3px"></span>home’s use
@@ -433,8 +416,7 @@
     <div id="solar-months"></div>
     <p class="note" id="solar-home-note"></p>
 
-    <h3 class="solar-sub">How much 5–8 pm demand could solar cover?</h3>
-    <p class="note" style="margin-top:0">Light bars show the share of all-day demand covered by solar. Dark bars show the share of 5–8 pm demand covered.</p>
+    <h3 class="solar-sub">Solar coverage by routine</h3>
     <div class="solar-controls" id="solar-season"></div>
     <div id="solar-bars"></div>
 
@@ -494,11 +476,7 @@
         leverage: r.leverage
       })).sort((a, b) => b.leverage - a.leverage));
 
-      d3.select("#status").text(
-        `${d3.format(",")(data.length)} home-days · ` +
-        `${Object.keys(routines).length} routines · k-means · ` +
-        `${state.evening.size} routines above ×1`
-      );
+      d3.select("#status").text("");
 
       startSolar().catch(error => {
         console.error(error);
@@ -610,14 +588,10 @@
         row.append("rect").attr("x", 16).attr("y", 39).attr("width", 14).attr("height", 14).attr("rx", 4)
           .attr("fill", routine.color);
         row.append("text").attr("x", 44).attr("y", 51).attr("font-size", 17).attr("font-weight", 600).text(routine.name);
-        if (routine.leverage > 1) {
-          row.append("text").attr("x", 44).attr("y", 72).attr("font-size", 13).attr("fill", routine.color)
-            .attr("font-weight", 600).text("above ×1");
-        }
 
         [
-          { label: "use", share: routine.useShare, color: "#a8b5bf", y: 23 },
-          { label: "peak", share: routine.peakShare, color: routine.color, y: 55 }
+          { label: "All day", share: routine.useShare, color: "#a8b5bf", y: 23 },
+          { label: "5–8 pm", share: routine.peakShare, color: routine.color, y: 55 }
         ].forEach(bar => {
           row.append("text").attr("x", x(0) - 18).attr("y", bar.y + 13).attr("text-anchor", "end")
             .attr("fill", "#667085").attr("font-size", 14).text(bar.label);
@@ -625,9 +599,9 @@
             .attr("height", 16).attr("rx", 4).attr("fill", "#eaf0f4");
           row.append("rect").attr("x", x(0)).attr("y", bar.y).attr("width", x(bar.share) - x(0))
             .attr("height", 16).attr("rx", 4).attr("fill", bar.color)
-            .append("title").text(`${routine.name} — ${bar.label}: ${percent(bar.share)}`);
+            .append("title").text(`${routine.name}, ${bar.label}: ${percent(bar.share)}`);
           row.append("text").attr("x", 860).attr("y", bar.y + 13).attr("font-size", 14)
-            .attr("font-weight", bar.label === "peak" ? 700 : 400).text(percent(bar.share));
+            .attr("font-weight", bar.label === "5–8 pm" ? 700 : 400).text(percent(bar.share));
         });
 
         row.append("text").attr("x", 1045).attr("y", 55).attr("text-anchor", "end").attr("font-size", 28)
@@ -1158,13 +1132,12 @@
 
       if (solar.area) {
         const d = list[0], meta = AREAS[d.area];
-        panel.append("span").attr("class", "step").text("Area");
         panel.append("h4").text(meta.name);
         panel.append("div").attr("class", "note").text(`Solar modelled at ${meta.town}`);
         if (d.typical_total_pounds_year == null) {
           panel.append("p").attr("class", "big").style("color", "#667085").text("No yearly value");
           panel.append("div").attr("class", "note")
-            .text("Fife’s homes joined the study in December 2017, so it has no autumn days. Pick a home below to see its totals.");
+            .text("Fife joined the study in December 2017 and has no autumn readings.");
         } else {
           panel.append("p").attr("class", "big").text(`${pounds(d.typical_total_pounds_year)} a year`);
           panel.append("div").attr("class", "note").text("for a typical home in this area: bill saving + export payment");
@@ -1179,8 +1152,7 @@
          [`All ${d.homes} homes together`, d.all_homes_total_pounds_year == null ? "–" : `${pounds(d.all_homes_total_pounds_year)} a year`]]
           .forEach(([k, v]) => { dl.append("dt").text(k); dl.append("dd").text(v); });
       } else {
-        panel.append("span").attr("class", "step").text("All five areas");
-        panel.append("h4").text(`${homes} IDEAL homes`);
+        panel.append("h4").text(`${homes} IDEAL homes across five areas`);
         panel.append("p").attr("class", "big").text(`${pounds(allHomes)} a year`);
         panel.append("div").attr("class", "note").text(`bill savings + export payments for the homes of the ${yearly.length} areas with a full year of data, if every one had these panels`);
         const dl = panel.append("dl");
@@ -1234,7 +1206,7 @@
       svg.append("g").attr("class", "axis").attr("transform", `translate(0, ${height - m.bottom})`)
         .call(d3.axisBottom(x).ticks(8, ".0%").tickSizeOuter(0));
       svg.append("text").attr("x", width - m.right).attr("y", height - 2).attr("text-anchor", "end")
-        .attr("font-size", 12).attr("fill", "#667085").text("share of the home’s electricity use covered by solar →");
+        .attr("font-size", 12).attr("fill", "#667085").text("Share of home electricity covered by solar");
       order.forEach(a => {
         svg.append("text").attr("x", m.left - 14).attr("y", mid.get(a) + 4).attr("text-anchor", "end")
           .attr("font-size", 13).attr("font-weight", solar.area === a ? 700 : 400)
@@ -1358,6 +1330,8 @@
         row.append("text").attr("x", 44).attr("y", 36).attr("font-size", 16).attr("font-weight", 600).text(solarName(d.routine));
         [{ v: d.solar_share_of_use, y: 12, opacity: 0.45, label: "all-day use" },
          { v: d.solar_share_of_peak, y: 34, opacity: 1, label: "5–8 pm use" }].forEach(b => {
+          row.append("text").attr("x", bx(0) - 12).attr("y", b.y + 13).attr("text-anchor", "end")
+            .attr("fill", "#667085").attr("font-size", 13).text(b.label);
           row.append("rect").attr("x", bx(0)).attr("y", b.y).attr("width", bx(1) - bx(0)).attr("height", 16).attr("rx", 4).attr("fill", "#eaf0f4");
           row.append("rect").attr("x", bx(0)).attr("y", b.y).attr("width", bx(b.v) - bx(0)).attr("height", 16).attr("rx", 4)
             .attr("fill", solarColor(d.routine)).attr("opacity", b.opacity)
@@ -1437,7 +1411,7 @@
       const missing = multi.runs.length - data.length;
       const above = data.filter(d => d.row.leverage > 1).length;
       const showSettings = d3.select("#multi-settings").property("checked");
-      d3.select("#multi-count").text(`${above} of ${data.length} matching runs above ×1. ${data.length - above} at or below ×1.` +
+      d3.select("#multi-count").text(`${above} of ${data.length} matching runs above ×1.` +
         (missing ? ` ${missing} runs have no matching group.` : ""));
       const width = 1000, left = 170, right = 20, curveH = 250, rowH = 17, gap = 10;
       const stripTop = curveH + 34;
@@ -1471,7 +1445,7 @@
           .attr("fill", "#263238").text(c.label);
       });
       svg.append("text").attr("x", 14).attr("y", stripTop - 12).attr("font-size", 12).attr("fill", "#667085")
-        .text("Settings of each run (one column per run)");
+        .text("Run settings");
 
       const run = svg.append("g").selectAll("g").data(data).join("g").attr("class", "run").style("cursor", "pointer")
         .on("mousemove", (event, d) => multiTip(event, d.run, d.row))
@@ -1498,7 +1472,7 @@
       svg.append("line").attr("x1", left).attr("x2", width - right).attr("y1", y(1)).attr("y2", y(1))
         .attr("stroke", "#9aa5ae").attr("stroke-dasharray", "4 4");
       svg.append("text").attr("x", width - right).attr("y", y(1) + 16).attr("text-anchor", "end").attr("font-size", 12)
-        .attr("fill", "#667085").text("×1: the routine’s share of peak energy equals its share of total energy");
+        .attr("fill", "#667085").text("×1 means equal peak and all-day shares");
 
       run.raise();
       run.append("circle").attr("cx", cx).attr("cy", d => y(d.row.leverage))
