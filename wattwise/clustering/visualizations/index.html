@@ -305,7 +305,28 @@
     #solar-months svg, #solar-bars svg { min-width: 640px; }
     #solar-bars .row { cursor: default; }
 
+    .intro { margin-top: 22px; display: grid; gap: 14px; }
+    .answer { font-size: 18px; line-height: 1.45; background: #fff7e6; border-left: 5px solid #c78308; border-radius: 8px; padding: 12px 16px; margin: 0; }
+    .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: pipe; }
+    .pipeline a { display: block; text-decoration: none; color: #263238; background: #eef3f6; border-radius: 10px; padding: 10px 12px 12px; position: relative; font-size: 13px; line-height: 1.35; }
+    .pipeline a:hover { background: #e2eaf0; }
+    .pipeline a b { display: block; font-size: 15px; margin-bottom: 3px; }
+    .pipeline a::before { counter-increment: pipe; content: counter(pipe); position: absolute; right: 10px; top: 8px; font-weight: 800; color: #9aa5ae; }
+    .pipeline a:not(:last-child)::after { content: "→"; position: absolute; right: -12px; top: 50%; transform: translateY(-50%); color: #9aa5ae; font-weight: 700; z-index: 1; }
+    .guide { display: grid; grid-template-columns: 128px 1fr; gap: 4px 14px; font-size: 14px; line-height: 1.45; background: #f7f9fb; border: 1px solid #e2e7ed; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+    .guide dt { font-weight: 700; color: #475467; }
+    .guide dd { margin: 0; color: #263238; }
+    .guide dd.take { font-weight: 600; }
+    .takeaway { font-size: 15px; font-weight: 600; color: #263238; margin: 8px 0 0; }
+    .takeaway::before { content: "Takeaway · "; color: #c78308; }
+    .changes { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4; margin-top: 10px; }
+    .changes th, .changes td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #e2e7ed; }
+    .changes th { color: #475467; font-size: 13px; }
+
     @media (max-width: 860px) {
+      .pipeline { grid-template-columns: 1fr 1fr; }
+      .pipeline a::after { display: none; }
+      .guide { grid-template-columns: 1fr; }
       .app-layout { grid-template-columns: 1fr; }
       .solar-area { grid-template-columns: 1fr; }
     }
@@ -322,11 +343,42 @@
   <p class="note">Which household routines build the evening electricity peak? IDEAL homes in and around Edinburgh, 2016–2018.</p>
   <div id="status" class="note">Loading profiles...</div>
 
+  <div class="intro">
+    <p class="note" style="margin:0;font-size:16px;color:#263238">
+      The grid has to be built for the busiest hours, 5–8 pm, not for the average day. Households do not all live the same day,
+      so we ask <b>which kinds of household day put the most load into that window</b>, and whether that answer survives
+      when we change how we analyse the data.
+    </p>
+    <p class="answer">
+      <b>Answer:</b> days with an <b>early-evening routine</b> are 21% of all electricity use but 34% of the 5–8 pm use,
+      so they weigh 1.6 times their fair share. That stays true in 71 of 72 alternative analyses. Rooftop solar cannot
+      cover this load in winter, because the sun sets before 5 pm.
+    </p>
+    <nav class="pipeline" aria-label="How WattWise was built">
+      <a href="#sec-data"><b>Measure</b>1-second whole-home power from 255 IDEAL homes (2016–18)</a>
+      <a href="#sec-data"><b>Turn into days</b>33,905 complete home-days, each a 24-hour shape</a>
+      <a href="#sec-data"><b>Group</b>k-means finds 5 daily routines</a>
+      <a href="#peak-heading"><b>Weigh</b>leverage = share of peak ÷ share of use</a>
+      <a href="#multi-heading"><b>Stress-test</b>repeat everything 72 ways</a>
+    </nav>
+    <p class="note" style="margin:0">
+      Each chart has a grey guide box: the question it answers, how to read it, what you can click, the data behind it and how we made it.
+      Sections 1–3 are the main story. Sections 4 and 5 explain the peak and test one answer to it.
+    </p>
+  </div>
+
   <!-- 1. Daily routines found (from viz1.html) -->
-  <section style="margin-top:28px">
+  <section style="margin-top:28px" id="sec-data">
     <span class="step">1 · Daily routines</span>
     <h2 style="margin:0;font-size:26px">Daily routines found</h2>
     <p class="run-banner"></p>
+    <dl class="guide">
+      <dt>Question</dt><dd>What kinds of day do households have?</dd>
+      <dt>How to read</dt><dd>One card per routine. The line is the average share of the day's electricity used in each hour; the band holds the middle 50% of days. The shaded strip is 5–8 pm. All cards share one scale.</dd>
+      <dt>Data</dt><dd>IDEAL whole-home meter, one reading per second, 255 homes. We sum it into hourly energy and keep a day only if every hour has at least 80% of its readings: 33,905 home-days from 252 homes.</dd>
+      <dt>How we made it</dt><dd>Each day becomes 24 numbers (the share of that day's use in each hour), so a big house and a small flat with the same timing look alike. k-means groups these shapes into 5 routines. We named each routine after its average shape.</dd>
+      <dt>Takeaway</dt><dd class="take">One home can follow different routines on different days, so we group days, not homes.</dd>
+    </dl>
     <p class="note">
       <span class="peak-key"></span>
       Shaded region: 5–8 pm · UK local time
@@ -343,12 +395,14 @@
   <section class="clock-panel" aria-labelledby="clock-heading">
     <span class="step">1b · Routine clock</span>
     <h2 id="clock-heading">Every home, around the clock</h2>
-    <p class="clock-lede">
-      Each ring is one home. Going clockwise from midnight at the top, each cell is the home's average use in that hour,
-      scaled to its own busiest hour: a stronger colour means busier. Homes are grouped by the routine they follow most often, and
-      the orange arc marks <b>5–8 pm</b>, the window the grid worries about. <b>Pick a season</b> to see the evening
-      grow stronger in winter. <b>Hover</b> a ring for the home, <b>click</b> a ring or a routine to isolate it.
-    </p>
+    <dl class="guide">
+      <dt>Question</dt><dd>Do the routines show up in real homes, and does the season change them?</dd>
+      <dt>How to read</dt><dd>Each ring is one home, read like a clock: midnight at the top, clockwise through 24 hours. A darker cell means that hour is busier for that home. Homes sit in bands by the routine they follow most often. The orange arc is 5–8 pm.</dd>
+      <dt>Try</dt><dd>Pick a season. Hover a ring to see the home. Click a ring or a routine to isolate it.</dd>
+      <dt>Data</dt><dd>The same home-days as section 1, averaged per home and hour.</dd>
+      <dt>How we made it</dt><dd>Each home's 24 hourly averages, scaled to its own busiest hour, drawn as a radial heat map.</dd>
+      <dt>Takeaway</dt><dd class="take">In winter the 5–8 pm arc lights up for many more homes.</dd>
+    </dl>
     <p class="run-banner"></p>
     <div class="clock-grid">
       <div class="clockbox"><canvas id="clock-canvas" aria-label="Routine clock: one ring per home, 24 hours around"></canvas></div>
@@ -365,28 +419,93 @@
     <span class="step">2 · Peak leverage</span>
     <h2 id="peak-heading">Who drives the peak?</h2>
     <p class="run-banner"></p>
-    <p class="note">
-      Each routine’s share of total electricity use, compared with its share
-      during the 5–8 pm peak window. <strong>Select a routine</strong> to step through its days in the home view below.
-    </p>
+    <dl class="guide">
+      <dt>Question</dt><dd>Which routine puts more into the 5–8 pm peak than its size suggests?</dd>
+      <dt>How to read</dt><dd>For each routine, the grey bar is its share of all electricity use and the coloured bar is its share of 5–8 pm use. <b>Leverage</b> divides the two: ×1 is a fair share, above ×1 means the routine weighs more on the peak. The small line on the right is the range of leverage over the 72 analyses of section 3, with the median as a circle.</dd>
+      <dt>Try</dt><dd>Click a routine to step through its days in the home view of section 4.</dd>
+      <dt>Data</dt><dd>Hourly energy (Wh) of every kept home-day, so big households count more than small ones here.</dd>
+      <dt>How we made it</dt><dd>Use share = the routine's Wh over all Wh. Peak share = its Wh in hours 17, 18 and 19 over all Wh in those hours.</dd>
+      <dt>Takeaway</dt><dd class="take">Early-evening days are 21% of use but 34% of the peak (×1.61). Steady days supply more peak energy in total, but only because there are so many of them (×0.80).</dd>
+    </dl>
     <div id="peak-chart"></div>
+  </section>
+
+  <!-- 3. Robustness: the multiverse of analysis choices (multiverse/output) -->
+  <section class="peak-panel" aria-labelledby="multi-heading">
+    <span class="step">3 · Robustness (multiverse)</span>
+    <h2 id="multi-heading">Do the routines hold up under other choices?</h2>
+    <dl class="guide">
+      <dt>Question</dt><dd>Sections 1 and 2 come from one set of analysis choices. Would a different, equally reasonable set give a different answer?</dd>
+      <dt>Idea</dt><dd>Instead of picking one analysis, we ran <b>every combination</b> of five choices and kept all the results. This is called a multiverse analysis.</dd>
+      <dt>The choices</dt><dd>
+        Keep a day if every hour has at least 70, 80 or 90% of its readings ·
+        k = 4, 5 or 6 groups ·
+        k-means or k-Shape clustering ·
+        all days or weekdays only ·
+        peak = 5–8 pm or the busiest 5% of hours.
+        3 × 3 × 2 × 2 × 2 = <span id="multi-n">72</span> runs. Sections 1 and 2 are the run marked in red.</dd>
+      <dt>How we made it</dt><dd>Each run gives its groups numbers in a different order, so we match each group to the nearest of the five routines (Hungarian matching on the average day). A group with no close partner stays unmatched. We also score how far each run's grouping agrees with sections 1–2 (ARI: 1 = same, 0 = chance).</dd>
+      <dt>Takeaway</dt><dd class="take">The early-evening routine is above its fair share in 71 of 72 runs. The clustering method is the only choice that moves it much.</dd>
+    </dl>
+    <div class="tiles" id="multi-tiles"></div>
+
+    <h3 class="solar-sub">Leverage of one routine in every run</h3>
+    <p class="note" style="margin-top:0">
+      Each dot is one run, sorted by the routine's leverage. Filled dots are k-means runs, hollow dots k-Shape runs. The grey dots below each column show that run's settings.
+      <strong>Pick a routine</strong>, <strong>hover</strong> a dot for its settings, and <strong>click</strong> it to see that run's groups.
+      The red dot is the run in sections 1 and 2.
+    </p>
+    <div class="solar-controls" id="multi-routine"></div>
+    <div id="multi-curve"></div>
+    <p class="takeaway">For the early-evening routine, every dot but one is above the ×1 line. The one below it is a k-Shape run (×0.98). All 36 k-means runs stay between ×1.47 and ×1.64.</p>
+
+    <h3 class="solar-sub">Which choice moves it most?</h3>
+    <p class="note" style="margin-top:0">
+      Median leverage of the selected routine for each option, over all runs with that option.
+      A long line means that choice changes the result a lot.
+    </p>
+    <div id="multi-effect"></div>
+    <p class="takeaway">k-means against k-Shape moves the early-evening median from ×1.59 to ×1.13. Every other choice moves it by 0.06 or less.
+      k-Shape lines curves up by shifting them in time, which blurs exactly the timing we care about.</p>
+
+    <h3 class="solar-sub" id="multi-run-title">Groups in the selected run</h3>
+    <p class="note" style="margin-top:0" id="multi-run-note"></p>
+    <div id="multi-run"></div>
+
+    <h3 class="solar-sub">Detail: which days does the run keep, and what routine are they?</h3>
+    <p class="note" style="margin-top:0">
+      Each bar is one week of the study. The coloured part counts the home-days the selected run keeps, split by routine; the grey
+      part counts days that were recorded but dropped (missing hours, low coverage, weekends in a weekdays run, clock-change days).
+      Switch to <strong>Routine mix</strong> to see each week's kept days as 100%: the early-evening share grows in winter.
+      <strong>Hover</strong> a bar for the counts and the reasons days were dropped. This chart shows that a run's result is
+      not driven by a few odd weeks or by days it silently threw away.
+    </p>
+    <div class="solar-controls" style="margin-top:6px"><div class="group" id="cal-mode"></div></div>
+    <div class="map-key" id="cal-key"></div>
+    <div id="cal-chart"></div>
+    <p class="note" id="cal-note"></p>
+
     <p class="note">
-      Grey bars show total use; colored bars show peak use. Both use the same scale.<br>
-      <strong>Leverage = share of peak ÷ share of total use.</strong>
-      Above ×1.0 means a routine contributes more to the peak than its overall use suggests.
-      Routines above ×1.0 are marked <em>evening peaker</em>.<br>
-      Results describe the retained home-days in the reference k = 5 run.
+      Leverage = share of peak energy ÷ share of all energy. "Busiest 5% of hours": every (day, hour) is ranked by the mean use
+      per home, and the top 5% count as peak. k-Shape compares shapes after shifting them in time, so it can group an early
+      and a late evening together. Matching uses the Hungarian method on the distance between average days; with k = 6 one
+      group stays unmatched, and with k = 4 one routine has no match. Agreement (ARI) compares a run's grouping with the
+      reference on the days both runs keep: 1 is the same grouping, 0 is no better than chance.
     </p>
   </section>
 
-  <!-- 3. Inside the evening peak: one home's appliances -->
+  <!-- 4. Inside the evening peak: one home's appliances -->
   <section class="peak-panel" aria-labelledby="app-heading">
-    <span class="step">3 · Appliances</span>
+    <span class="step">4 · Appliances</span>
     <h2 id="app-heading">Inside the evening peak</h2>
-    <p class="note">
-      One enhanced home’s plug-metered appliances, stacked under its whole-home total, with room temperatures underneath.
-      Homes are listed by their share of evening-peaker days.
-    </p>
+    <dl class="guide">
+      <dt>Question</dt><dd>What is actually switched on during an evening-peak day?</dd>
+      <dt>How to read</dt><dd>Top: the home's power, with each metered appliance stacked under the whole-home total ("Everything else" is what the plugs do not cover, such as the cooker and lights). Middle: room temperatures. Bottom: every day of the study as one bar, coloured by that day's routine.</dd>
+      <dt>Try</dt><dd>Pick a home (listed by how often it has evening-peak days). Use Previous and Next to step through days of the routine you clicked in section 2. Scroll to zoom from months to minutes, and drag the bottom chart to pick days.</dd>
+      <dt>Data</dt><dd>The IDEAL "enhanced" homes, which also have plug meters on single appliances and room sensors. Only some homes have them, so this view covers fewer homes than the rest of the page.</dd>
+      <dt>How we made it</dt><dd>Whole-home and plug power averaged per minute, room temperatures per 10 minutes, in UK local time. Each day carries its routine label from section 1. Longer ranges show coarser averages so the page stays fast.</dd>
+      <dt>Takeaway</dt><dd class="take">Sections 1–3 say which days build the peak. This view shows, for one home at a time, which appliances are running in those hours.</dd>
+    </dl>
 
     <div class="home-bar">
       <label for="home" class="note" style="font-weight:600;color:#263238">Home</label>
@@ -436,10 +555,18 @@
     </div>
   </section>
 
-  <!-- 4. What would rooftop solar have saved? (solar/output) -->
+  <!-- 5. What would rooftop solar have saved? (solar/output) -->
   <section class="peak-panel" aria-labelledby="solar-heading">
-    <span class="step">4 · Solar what-if</span>
+    <span class="step">5 · Solar what-if</span>
     <h2 id="solar-heading">What would rooftop solar have saved?</h2>
+    <dl class="guide">
+      <dt>Question</dt><dd>Is rooftop solar an answer to the evening peak from section 2?</dd>
+      <dt>How to read</dt><dd>Three views, from wide to narrow: a map of the five IDEAL areas, one dot per home with its yearly savings, and (most important) the bars at the end: for each routine, how much of its whole-day use and of its 5–8 pm use solar would cover.</dd>
+      <dt>Try</dt><dd>Switch the home battery on or off. Click an area on the map, then a dot for one home. Pick a season for the routine bars at the bottom.</dd>
+      <dt>Data</dt><dd>Each home's measured hourly use from IDEAL, modelled hourly sunshine for its area from PVGIS (EU Joint Research Centre), scaled month by month to measured UK solar output (Sheffield Solar PV_Live), and each home's own tariff.</dd>
+      <dt>How we made it</dt><dd>Hour by hour we give every home the same 3 kWp roof: solar first powers the home, then fills the battery, and the rest is exported. No IDEAL home had panels, so this is a scenario, not a measurement.</dd>
+      <dt>Takeaway</dt><dd class="take">Without a battery, solar covers none of the early-evening routine's 5–8 pm use in winter. A 5 kWh battery raises that to 16% in winter and 47% over the year.</dd>
+    </dl>
     <p class="note">
       Every home gets the same typical rooftop system: <strong>3 kWp of panels facing south</strong>, with modelled
       sunshine for its area (PVGIS, calibrated by month to Sheffield Solar PV_Live), set hour by hour against the home’s
@@ -515,58 +642,26 @@
     </p>
   </section>
 
-  <!-- 5. Robustness: the multiverse of analysis choices (multiverse/output) -->
-  <section class="peak-panel" aria-labelledby="multi-heading">
-    <span class="step">5 · Robustness</span>
-    <h2 id="multi-heading">Do the routines hold up under other choices?</h2>
-    <p class="note">
-      Sections 1 and 2 come from one run of choices: keep days with at least 80% of readings in every hour, k = 5 groups,
-      k-means, all days, and a 5–8 pm peak. Other choices are just as reasonable, so we ran the whole analysis
-      <strong>once for every combination</strong>: coverage 70, 80 or 90% · k = 4, 5 or 6 · k-means or k-Shape ·
-      all days or weekdays only · peak = 5–8 pm or the busiest 5% of hours. That is <span id="multi-n">72</span> runs.
-      We keep all of them. Each run's groups are matched to the five routines above by the shape of their average day.
-    </p>
-    <div class="tiles" id="multi-tiles"></div>
-
-    <h3 class="solar-sub">Leverage of one routine in every run</h3>
-    <p class="note" style="margin-top:0">
-      Each dot is one run, sorted by the routine's leverage. Filled dots are k-means runs, hollow dots k-Shape runs. The grey dots below each column show that run's settings.
-      <strong>Pick a routine</strong>, <strong>hover</strong> a dot for its settings, and <strong>click</strong> it to see that run's groups.
-      The red dot is the run in sections 1 and 2.
-    </p>
-    <div class="solar-controls" id="multi-routine"></div>
-    <div id="multi-curve"></div>
-
-    <h3 class="solar-sub">Which choice moves it most?</h3>
-    <p class="note" style="margin-top:0">
-      Median leverage of the selected routine for each option, over all runs with that option.
-      A long line means that choice changes the result a lot.
-    </p>
-    <div id="multi-effect"></div>
-
-    <h3 class="solar-sub" id="multi-run-title">Groups in the selected run</h3>
-    <p class="note" style="margin-top:0" id="multi-run-note"></p>
-    <div id="multi-run"></div>
-
-    <h3 class="solar-sub">Which days does the run keep, and what routine are they?</h3>
-    <p class="note" style="margin-top:0">
-      Each bar is one week of the study. The coloured part counts the home-days the selected run keeps, split by routine; the grey
-      part counts days that were recorded but dropped (missing hours, low coverage, weekends in a weekdays run, clock-change days).
-      Switch to <strong>Routine mix</strong> to see each week's kept days as 100%: the early-evening share grows in winter.
-      <strong>Hover</strong> a bar for the counts and the reasons days were dropped.
-    </p>
-    <div class="solar-controls" style="margin-top:6px"><div class="group" id="cal-mode"></div></div>
-    <div class="map-key" id="cal-key"></div>
-    <div id="cal-chart"></div>
-    <p class="note" id="cal-note"></p>
-
-    <p class="note">
-      Leverage = share of peak energy ÷ share of all energy. "Busiest 5% of hours": every (day, hour) is ranked by the mean use
-      per home, and the top 5% count as peak. k-Shape compares shapes after shifting them in time, so it can group an early
-      and a late evening together. Matching uses the Hungarian method on the distance between average days; with k = 6 one
-      group stays unmatched, and with k = 4 one routine has no match. Agreement (ARI) compares a run's grouping with the
-      reference on the days both runs keep: 1 is the same grouping, 0 is no better than chance.
-    </p>
+  <section class="peak-panel" aria-labelledby="changes-heading">
+    <span class="step">Notes · Proposal vs. final</span>
+    <h2 id="changes-heading">What changed from our proposal, and why</h2>
+    <p class="note">Everything else in the proposal was built as planned: routine cards, peak leverage, the 72-run multiverse with matching,
+      the specification curve, the radial clock, the appliance view, and links between them (click a run in section 3 and sections 1–2 show it).</p>
+    <table class="changes">
+      <thead><tr><th>Proposal</th><th>Final</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>A calendar of every home and day, coloured by coverage</td><td>Weekly bars of kept and dropped days, split by routine</td>
+          <td>About 250 homes × 690 days made the calendar too dense to read. Weekly bars show the same keep/drop decisions and the routine mix.</td></tr>
+        <tr><td>Solar: no battery, only direct use</td><td>Optional 5 kWh battery</td>
+          <td>Without storage, solar covers none of the winter evening peak, so a battery is the only way to test solar against our question. It stays a simple scenario.</td></tr>
+        <tr><td>Solar at hourly resolution, with a warning that hourly data is optimistic</td><td>Hourly, plus a measured correction</td>
+          <td>We checked three homes with 1-second data: hourly data overstates direct solar use by 12–16%.</td></tr>
+        <tr><td>Click a home to see its appliances</td><td>Appliance view for the enhanced homes only</td>
+          <td>Only those homes have plug meters. The view is linked by routine instead: click a routine in section 2 to step through its days.</td></tr>
+        <tr><td>Test with users whether showing uncertainty helps</td><td>Not done</td>
+          <td>No time for a user study. It is future work.</td></tr>
+      </tbody>
+    </table>
   </section>
 
   <div class="tip" id="tip" hidden></div>
@@ -695,7 +790,7 @@
         svg.append("path").datum(cluster.hours).attr("d", band).attr("fill", routine.color).attr("opacity", 0.18);
         svg.append("path").datum(cluster.hours).attr("d", line).attr("fill", "none").attr("stroke", routine.color)
           .attr("stroke-width", 3).attr("stroke-linejoin", "round");
-        svg.append("g").attr("class", "run-overlay");  // the run picked in section 5, drawn by linkRun()
+        svg.append("g").attr("class", "run-overlay");  // the run picked in section 3, drawn by linkRun()
         svg.selectAll("circle").data(cluster.hours).join("circle")
           .attr("cx", d => x(d.hour + 0.5)).attr("cy", d => y(d.mean)).attr("r", 8).attr("fill", "transparent")
           .append("title")
@@ -764,7 +859,7 @@
         row.append("text").attr("x", 1045).attr("y", 55).attr("text-anchor", "end").attr("font-size", 28)
           .attr("font-weight", 700).attr("fill", routine.leverage > 1 ? routine.color : "#667085")
           .text(`×${multiplier(routine.leverage)}`);
-        row.append("g").attr("class", "run-marks");  // inter-run range and the run picked in section 5
+        row.append("g").attr("class", "run-marks");  // inter-run range and the run picked in section 3
       });
       paintFocus();
     }
@@ -1548,17 +1643,14 @@
 
     function drawMultiTiles() {
       const early = multi.routines.filter(d => d.routine === "Early-evening");
-      const top = Array.from(multi.byRun.values(), rows => d3.greatest(rows, d => d.leverage));
+      const kmeans = early.filter(d => d.algorithm === "kmeans");
       const tiles = [
         { v: `${early.filter(d => d.leverage > 1).length} of ${early.length}`,
-          l: "runs where the early-evening routine takes more than its share of the peak (leverage above 1)" },
-        { v: `×${lev(d3.min(early, d => d.leverage))}–${lev(d3.max(early, d => d.leverage))}`,
-          l: `early-evening leverage across runs (×${lev(early.find(d => d.run_id === multi.reference.run_id).leverage)} in the reference run)` },
-        { v: `${top.filter(d => d.peak_hour >= 16 && d.peak_hour <= 19).length} of ${top.length}`,
-          l: "runs where the group with the highest leverage peaks between 4 and 8 pm" },
-        { v: `${d3.format(".2f")(d3.median(multi.runs.filter(r => !r.is_reference && r.algorithm === "kmeans"), r => r.ari))} vs ` +
-            d3.format(".2f")(d3.median(multi.runs.filter(r => r.algorithm === "kshape"), r => r.ari)),
-          l: "median agreement (ARI) with the reference grouping: k-means runs vs k-Shape runs (1 = same, 0 = chance)" }
+          l: "runs where the early-evening routine takes more than its fair share of the peak" },
+        { v: `×${lev(d3.min(kmeans, d => d.leverage))}–${lev(d3.max(kmeans, d => d.leverage))}`,
+          l: `its leverage over all ${kmeans.length} k-means runs, whatever the other four choices` },
+        { v: "k-means vs k-Shape",
+          l: "the only choice that moves the result much (see “Which choice moves it most?”)" }
       ];
       d3.select("#multi-tiles").selectAll(".tile").data(tiles).join(enter => {
         const t = enter.append("div").attr("class", "tile");
@@ -2043,10 +2135,9 @@
       const run = multi.runs.find(r => r.run_id === multi.run);
       const rows = multi.byRun.get(multi.run);
       const isRef = run.is_reference;
-      const n = multi.runs.length;
       const pctf = d3.format(".0%");
       d3.selectAll(".run-banner").html(isRef
-        ? `Showing the reference run. Ranges are over all ${n} runs of section 5; click a run there to compare it here.`
+        ? ""
         : `Compared with run <b>${runText(run)}</b>: dashed lines and black ticks.` +
           `<button type="button" class="run-reset">Back to reference</button>`);
       d3.selectAll(".run-reset").on("click", () => { multi.run = multi.reference.run_id; drawMultiverse(); });
@@ -2055,14 +2146,11 @@
       Object.entries(MULTI_IDS).forEach(([name, id]) => {
         const row = rows.find(d => d.routine === name);
         const all = multi.routines.filter(d => d.routine === name);
-        const km = all.filter(d => d.algorithm === "kmeans");
         const [lo, hi] = d3.extent(all, d => d.leverage);
         const selected = isRef ? "" : row
-          ? ` <b>Selected run: ×${lev(row.leverage)}, ${pctf(row.days_share)} of days.</b>`
-          : " <b>Selected run: no matching group.</b>";
-        d3.select(`#cards .card[data-id="${id}"] .run-range`).html(
-          `Leverage over ${all.length} of ${n} runs with a match: ×${lev(lo)}–${lev(hi)} ` +
-          `(k-means runs ×${lev(d3.min(km, d => d.leverage))}–${lev(d3.max(km, d => d.leverage))}).` + selected);
+          ? `<b>Selected run: leverage ×${lev(row.leverage)}, ${pctf(row.days_share)} of days.</b>`
+          : "<b>Selected run: no matching group.</b>";
+        d3.select(`#cards .card[data-id="${id}"] .run-range`).html(selected);
         d3.select(`#cards .card[data-id="${id}"] .run-overlay`).selectAll("path").data(!isRef && row ? [row] : []).join("path")
           .attr("d", r => state.cardLine(HOUR_COLS.map(h => r[h]))).attr("fill", "none").attr("stroke", "#263238")
           .attr("stroke-width", 2).attr("stroke-dasharray", "5 4");
@@ -2075,7 +2163,7 @@
           .attr("fill", "white").attr("stroke", routines[id].color).attr("stroke-width", 2);
         g.append("line").attr("x1", lx(1)).attr("x2", lx(1)).attr("y1", 78).attr("y2", 90).attr("stroke", "#9aa5ae");
         g.append("text").attr("x", 1045).attr("y", 74).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#667085")
-          .text(`${all.length} runs ×${lev(lo)}–${lev(hi)}`);
+          .text(`range in ${all.length} runs`);
         g.append("title").text(`${routines[id].name}: leverage over the ${all.length} runs that match it. ` +
           `Line = range, circle = median, grey tick = ×1.`);
         if (!isRef && row) {
